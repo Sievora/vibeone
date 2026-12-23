@@ -1,0 +1,6 @@
+{
+  "name": "Sievora Studio",
+  "description": "Creative production studio workspace for commissioning 3D objects, motion films, and campaign imagery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

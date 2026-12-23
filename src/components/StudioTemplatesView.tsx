@@ -1,0 +1,122 @@
+import React, { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import {
+  ServiceCategory,
+  STUDIO_TEMPLATES,
+  StudioTemplate,
+} from '../data/studioData';
+import {
+  Object3DArtwork,
+  VideoMotionArtwork,
+  ImageCollageArtwork,
+} from './StudioArtwork';
+
+interface StudioTemplatesViewProps {
+  onSelectTemplate: (template: StudioTemplate) => void;
+}
+
+const FILTERS: { id: 'all' | ServiceCategory; label: string }[] = [
+  { id: 'all', label: 'All Work' },
+  { id: '3d-object', label: '3D Objects' },
+  { id: 'video', label: 'Video' },
+  { id: 'image', label: 'Images' },
+];
+
+export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewProps) {
+  const [filter, setFilter] = useState<'all' | ServiceCategory>('all');
+
+  const visibleTemplates =
+    filter === 'all'
+      ? STUDIO_TEMPLATES
+      : STUDIO_TEMPLATES.filter((item) => item.category === filter);
+
+  return (
+    <div className="flex flex-col flex-1">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-[#111317] text-balance">
+            Selected Work & Templates
+          </h2>
+          <p className="mt-1 text-[14px] text-[#5b616e]">
+            Pick any direction to pre-fill a fresh creative brief.
+          </p>
+        </div>
+
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#f1f4f9] self-start sm:self-auto"
+          role="tablist"
+          aria-label="Filter work by discipline"
+        >
+          {FILTERS.map((item) => {
+            const active = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(item.id)}
+                className={`px-3 py-1.5 rounded-xl text-[12px] font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-white text-[#111317] shadow-[0_2px_6px_-2px_rgba(17,24,39,0.08)]'
+                    : 'text-[#6a707d] hover:text-[#111317]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        key={filter}
+        className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+      >
+        {visibleTemplates.map((template, idx) => (
+          <button
+            key={template.id}
+            type="button"
+            style={{ animationDelay: `${idx * 45}ms` }}
+            onClick={() => onSelectTemplate(template)}
+            className="anim-fade-up group text-left rounded-[24px] bg-white p-3.5 shadow-[0_12px_28px_-20px_rgba(17,24,39,0.12)] border border-[#eef1f6] hover:-translate-y-1 hover:shadow-[0_18px_36px_-18px_rgba(45,98,240,0.18)] transition-all duration-200 cursor-pointer flex flex-col justify-between"
+          >
+            <div>
+              <div
+                className={`relative h-[108px] rounded-[18px] overflow-hidden ${template.accentGradient}`}
+              >
+                <div className="absolute inset-x-0 bottom-0 h-[92%] opacity-95 group-hover:scale-[1.04] transition-transform duration-300">
+                  {template.category === '3d-object' ? (
+                    <Object3DArtwork />
+                  ) : template.category === 'video' ? (
+                    <VideoMotionArtwork />
+                  ) : (
+                    <ImageCollageArtwork />
+                  )}
+                </div>
+                <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/80 backdrop-blur-sm inline-flex items-center justify-center text-[#111317] opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+
+              <h3 className="mt-3 text-[14px] font-semibold text-[#111317] leading-snug group-hover:text-[#1e4de0] transition-colors">
+                {template.title}
+              </h3>
+              <p className="mt-1 text-[12px] leading-[1.45] text-[#646b78] line-clamp-2">
+                {template.description}
+              </p>
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-[#f2f4f8] flex items-center gap-1.5 text-[11px] text-[#7c8391] tabular-nums">
+              <span>{template.categoryLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{template.format}</span>
+              <span aria-hidden="true">·</span>
+              <span>{template.turnaround}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
