@@ -213,82 +213,220 @@ export function Object3DArtwork() {
   );
 }
 
-export function VideoMotionArtwork() {
+function FilmStripSegment({ xOffset }: { xOffset: number }) {
   return (
-    <svg
-      viewBox="0 0 220 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="w-full h-full object-cover"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="camBody" x1="25" y1="22" x2="146" y2="118" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ff9bc0" />
-          <stop offset="48%" stopColor="#f35c8d" />
-          <stop offset="100%" stopColor="#cc2d63" />
-        </linearGradient>
-        <linearGradient id="camTop" x1="48" y1="16" x2="146" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffc5db" />
-          <stop offset="100%" stopColor="#ff88b2" />
-        </linearGradient>
-        <linearGradient id="lensRim" x1="88" y1="30" x2="146" y2="86" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#f4dde6" />
-          <stop offset="48%" stopColor="#a96c84" />
-          <stop offset="100%" stopColor="#522637" />
-        </linearGradient>
-        <linearGradient id="playPrism" x1="154" y1="42" x2="218" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#f6efff" />
-          <stop offset="48%" stopColor="#cabcf6" />
-          <stop offset="100%" stopColor="#9483e0" />
-        </linearGradient>
-      </defs>
+    <g transform={`translate(${xOffset}, 0)`}>
+      {/* Film tape rail */}
+      <rect x="0" y="18" width="240" height="58" rx="4" fill="rgba(255,255,255,0.42)" />
+      {/* Sprocket holes top & bottom */}
+      {[10, 34, 58, 82, 106, 130, 154, 178, 202, 226].map((sx) => (
+        <React.Fragment key={sx}>
+          <rect x={sx} y="22" width="10" height="5" rx="1.5" fill="rgba(126,112,196,0.28)" />
+          <rect x={sx} y="67" width="10" height="5" rx="1.5" fill="rgba(126,112,196,0.28)" />
+        </React.Fragment>
+      ))}
+      {/* Frame 1: Sunset hills */}
+      <rect x="6" y="31" width="68" height="32" rx="4" fill="#ffe1ec" />
+      <circle cx="52" cy="41" r="7" fill="#ff9bb8" opacity="0.85" />
+      <path d="M6 63 L26 44 L44 56 L58 46 L74 63 Z" fill="#f36f9c" opacity="0.45" />
+      {/* Frame 2: Sky horizon & pulse orb */}
+      <rect x="86" y="31" width="68" height="32" rx="4" fill="#dff3ff" />
+      <circle cx="110" cy="44" r="8" fill="#5cb3ff" opacity="0.65" />
+      <circle cx="134" cy="48" r="5" fill="#9a88ef" opacity="0.72" />
+      <path d="M86 58 Q112 46 154 57 L154 63 L86 63 Z" fill="#46a1ff" opacity="0.35" />
+      {/* Frame 3: Lavender motion waves */}
+      <rect x="166" y="31" width="68" height="32" rx="4" fill="#ebe4ff" />
+      <path d="M166 50 Q186 36 204 49 T234 44 L234 63 L166 63 Z" fill="#9f8df0" opacity="0.48" />
+      <polygon points="196,39 211,47 196,55" fill="#ffffff" opacity="0.78" />
+    </g>
+  );
+}
 
-      {/* Soft floor shadow */}
-      <ellipse cx="95" cy="116" rx="68" ry="11" fill="rgba(166,64,108,0.18)" />
-      <ellipse cx="182" cy="108" rx="34" ry="8" fill="rgba(116,96,192,0.18)" />
+export function VideoMotionArtwork() {
+  const uid = React.useId().replace(/:/g, '');
+  const camBodyId = `camBody-${uid}`;
+  const camTopId = `camTop-${uid}`;
+  const lensRimId = `lensRim-${uid}`;
+  const playPrismId = `playPrism-${uid}`;
+  const lensClipId = `lensClip-${uid}`;
+  const sheenGradId = `sheenGrad-${uid}`;
+  const beamGradId = `beamGrad-${uid}`;
 
-      {/* Right tilted lavender play card */}
-      <g transform="translate(150, 32) rotate(-14)">
-        <path
-          d="M12 10 Q4 14 4 24 L4 58 Q4 68 14 66 L52 49 Q62 44 54 36 L12 10 Z"
-          fill="url(#playPrism)"
-        />
-        <path
-          d="M15 15 Q9 18 9 25 L9 54 Q9 61 16 59 L48 45 Q55 42 49 36 L15 15 Z"
-          fill="rgba(255,255,255,0.4)"
-        />
-      </g>
+  return (
+    <div className="relative w-full h-full overflow-hidden">
+      <svg
+        viewBox="0 0 220 120"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full object-cover"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={camBodyId} x1="25" y1="22" x2="146" y2="118" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ff9bc0" />
+            <stop offset="48%" stopColor="#f35c8d" />
+            <stop offset="100%" stopColor="#cc2d63" />
+          </linearGradient>
+          <linearGradient id={camTopId} x1="48" y1="16" x2="146" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ffc5db" />
+            <stop offset="100%" stopColor="#ff88b2" />
+          </linearGradient>
+          <linearGradient id={lensRimId} x1="88" y1="30" x2="146" y2="86" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#f4dde6" />
+            <stop offset="48%" stopColor="#a96c84" />
+            <stop offset="100%" stopColor="#522637" />
+          </linearGradient>
+          <linearGradient id={playPrismId} x1="154" y1="42" x2="218" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#f6efff" />
+            <stop offset="48%" stopColor="#cabcf6" />
+            <stop offset="100%" stopColor="#9483e0" />
+          </linearGradient>
+          <linearGradient id={sheenGradId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="rgba(255,255,255,0)" />
+            <stop offset="50%" stopColor="rgba(255,255,255,0.78)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+          <linearGradient id={beamGradId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="rgba(255,255,255,0)" />
+            <stop offset="50%" stopColor="rgba(255,255,255,0.52)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+          <clipPath id={lensClipId}>
+            <ellipse cx="124" cy="59" rx="16.5" ry="18" transform="rotate(-14 124 59)" />
+          </clipPath>
+        </defs>
 
-      {/* Glossy cinema camera */}
-      <g transform="translate(8, 2)">
-        {/* Side white triangle emblem on back */}
-        <path d="M12 62 L44 50 L36 106 Z" fill="#fff6fa" opacity="0.92" />
-        {/* Main body */}
-        <path
-          d="M34 46 C35 30 48 19 64 20 L118 28 C134 30 144 43 142 60 L135 110 C133 122 122 129 109 127 L48 117 C36 115 28 104 30 92 Z"
-          fill="url(#camBody)"
+        {/* Continuously scrolling angled storyboard film reel behind the camera */}
+        <g transform="translate(-10, -4) rotate(-6 110 52)">
+          <g className="anim-video-film">
+            <FilmStripSegment xOffset={0} />
+            <FilmStripSegment xOffset={240} />
+          </g>
+        </g>
+
+        {/* Sweeping cinematic light beam panning across the scene */}
+        <g transform="rotate(-16 110 60)">
+          <rect
+            x="0"
+            y="-20"
+            width="62"
+            height="170"
+            fill={`url(#${beamGradId})`}
+            className="anim-video-beam"
+          />
+        </g>
+
+        {/* Crisp horizontal motion streaks gliding right-to-left */}
+        <rect x="0" y="24" width="38" height="2.6" rx="1.3" fill="rgba(255,255,255,0.72)" className="anim-video-streak-a" />
+        <rect x="0" y="66" width="52" height="2.4" rx="1.2" fill="rgba(160,144,242,0.5)" className="anim-video-streak-b" />
+        <rect x="0" y="96" width="30" height="2.2" rx="1.1" fill="rgba(255,134,178,0.52)" className="anim-video-streak-c" />
+
+        {/* Soft floor shadows synced to camera & play prism float */}
+        <ellipse
+          cx="95"
+          cy="116"
+          rx="68"
+          ry="11"
+          fill="rgba(166,64,108,0.22)"
+          className="video-loop-pivot anim-video-shadow-cam"
         />
-        {/* Top bevel */}
-        <path
-          d="M42 36 C48 24 61 18 76 20 L122 28 C130 30 135 35 137 42 L74 37 Z"
-          fill="url(#camTop)"
-          opacity="0.72"
+        <ellipse
+          cx="182"
+          cy="108"
+          rx="34"
+          ry="8"
+          fill="rgba(116,96,192,0.2)"
+          className="video-loop-pivot anim-video-shadow-prism"
         />
-        {/* Lens barrel */}
-        <ellipse cx="118" cy="60" rx="28" ry="30" transform="rotate(-14 118 60)" fill="url(#lensRim)" />
-        <ellipse cx="122" cy="59" rx="21" ry="23" transform="rotate(-14 122 59)" fill="#ffd8e7" />
-        <ellipse cx="124" cy="59" rx="16.5" ry="18" transform="rotate(-14 124 59)" fill="#2d1722" />
-        <ellipse cx="125" cy="59" rx="10" ry="11" transform="rotate(-14 125 59)" fill="#15101a" />
-        {/* Glass reflection arcs */}
-        <ellipse cx="121" cy="53" rx="5.5" ry="3.2" transform="rotate(-26 121 53)" fill="rgba(255,255,255,0.62)" />
-        <circle cx="131" cy="64" r="2.2" fill="rgba(165,205,255,0.45)" />
-        {/* Top specular highlight */}
-        <ellipse cx="72" cy="36" rx="18" ry="5" transform="rotate(-12 72 36)" fill="rgba(255,255,255,0.34)" />
-        {/* Front play emboss */}
-        <path d="M52 72 L72 86 L50 96 Z" fill="rgba(255,244,249,0.5)" />
-      </g>
-    </svg>
+
+        {/* Right tilted lavender play card with dual pulsing motion echoes */}
+        <g transform="translate(150, 32) rotate(-14)">
+          <g className="video-loop-pivot anim-video-prism">
+            <path
+              d="M14 12 Q6 16 6 25 L6 56 Q6 66 15 64 L52 48 Q61 43 54 36 L14 12 Z"
+              fill="none"
+              stroke="rgba(128,108,224,0.68)"
+              strokeWidth="2.1"
+              className="video-loop-pivot anim-video-ring"
+            />
+            <path
+              d="M14 12 Q6 16 6 25 L6 56 Q6 66 15 64 L52 48 Q61 43 54 36 L14 12 Z"
+              fill="none"
+              stroke="rgba(154,138,228,0.5)"
+              strokeWidth="1.6"
+              className="video-loop-pivot anim-video-ring-delay"
+            />
+            <path
+              d="M12 10 Q4 14 4 24 L4 58 Q4 68 14 66 L52 49 Q62 44 54 36 L12 10 Z"
+              fill={`url(#${playPrismId})`}
+            />
+            <path
+              d="M15 15 Q9 18 9 25 L9 54 Q9 61 16 59 L48 45 Q55 42 49 36 L15 15 Z"
+              fill="rgba(255,255,255,0.44)"
+            />
+          </g>
+        </g>
+
+        {/* Glossy cinema camera with pronounced 3s looping dolly motion */}
+        <g transform="translate(8, 2)">
+          <g className="video-loop-pivot anim-video-cam">
+            {/* Side white triangle emblem on back */}
+            <path d="M12 62 L44 50 L36 106 Z" fill="#fff6fa" opacity="0.94" />
+            {/* Main body */}
+            <path
+              d="M34 46 C35 30 48 19 64 20 L118 28 C134 30 144 43 142 60 L135 110 C133 122 122 129 109 127 L48 117 C36 115 28 104 30 92 Z"
+              fill={`url(#${camBodyId})`}
+            />
+            {/* Top bevel */}
+            <path
+              d="M42 36 C48 24 61 18 76 20 L122 28 C130 30 135 35 137 42 L74 37 Z"
+              fill={`url(#${camTopId})`}
+              opacity="0.72"
+            />
+            {/* Lens barrel */}
+            <ellipse cx="118" cy="60" rx="28" ry="30" transform="rotate(-14 118 60)" fill={`url(#${lensRimId})`} />
+            <ellipse cx="122" cy="59" rx="21" ry="23" transform="rotate(-14 122 59)" fill="#ffd8e7" />
+            <ellipse cx="124" cy="59" rx="16.5" ry="18" transform="rotate(-14 124 59)" fill="#2d1722" />
+            {/* Aperture iris pulse */}
+            <g className="video-loop-pivot anim-video-iris">
+              <ellipse cx="125" cy="59" rx="10" ry="11" transform="rotate(-14 125 59)" fill="#15101a" />
+              <circle cx="131" cy="64" r="2.6" fill="rgba(165,205,255,0.72)" />
+            </g>
+            {/* Clipped shutter flash & diagonal sweeping glass reflection sheen */}
+            <g clipPath={`url(#${lensClipId})`}>
+              <ellipse
+                cx="124"
+                cy="59"
+                rx="18"
+                ry="19"
+                fill="#ffffff"
+                className="video-loop-pivot anim-video-shutter"
+              />
+              <g transform="rotate(24 124 59)">
+                <rect
+                  x="114"
+                  y="34"
+                  width="20"
+                  height="52"
+                  fill={`url(#${sheenGradId})`}
+                  className="anim-video-lens-sweep"
+                />
+              </g>
+            </g>
+            {/* Glass reflection highlight */}
+            <ellipse cx="121" cy="53" rx="5.5" ry="3.2" transform="rotate(-26 121 53)" fill="rgba(255,255,255,0.75)" />
+            {/* Top specular highlight */}
+            <ellipse cx="72" cy="36" rx="18" ry="5" transform="rotate(-12 72 36)" fill="rgba(255,255,255,0.38)" />
+            {/* High-visibility pulsing recording beacon dot */}
+            <circle cx="52" cy="48" r="5.6" fill="rgba(255,59,92,0.35)" className="video-loop-pivot anim-video-rec" />
+            <circle cx="52" cy="48" r="2.9" fill="#ff3355" className="video-loop-pivot anim-video-rec" />
+            <circle cx="51" cy="47" r="0.9" fill="rgba(255,255,255,0.85)" className="video-loop-pivot anim-video-rec" />
+            {/* Front play emboss */}
+            <path d="M52 72 L72 86 L50 96 Z" fill="rgba(255,244,249,0.68)" />
+          </g>
+        </g>
+      </svg>
+    </div>
   );
 }
 

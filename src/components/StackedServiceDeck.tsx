@@ -17,7 +17,11 @@ export function StackedServiceDeck({
   selectedServiceId,
   onSelectService,
 }: StackedServiceDeckProps) {
-  const [frontIndex, setFrontIndex] = useState(0);
+  const initialFrontIndex = Math.max(
+    0,
+    services.findIndex((service) => service.id === 'video')
+  );
+  const [frontIndex, setFrontIndex] = useState(initialFrontIndex);
   const [dragOffset, setDragOffset] = useState(0);
   const touchStartY = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -154,7 +158,7 @@ export function StackedServiceDeck({
                     <span className="inline sm:block">{service.titleBottom}</span>
                   </div>
                   {isFront && (
-                    <span className="text-[11px] font-medium text-[#3b4252]/75 whitespace-nowrap">
+                    <span className="rounded-[10px] bg-white/25 backdrop-blur-md border border-white/50 px-2.5 py-1 text-[11px] font-medium text-[#1b2230]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_4px_12px_-6px_rgba(17,24,39,0.16)] whitespace-nowrap">
                       {service.turnaround}
                     </span>
                   )}
