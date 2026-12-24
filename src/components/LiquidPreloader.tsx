@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-const PRELOADER_SESSION_KEY = 'sievora_first_load_done';
 const MAX_WAIT_MS = 5000;
 
 interface LiquidPreloaderProps {
@@ -8,14 +7,7 @@ interface LiquidPreloaderProps {
 }
 
 export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
-  const [shouldShow, setShouldShow] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.sessionStorage.getItem(PRELOADER_SESSION_KEY) !== '1';
-    } catch {
-      return true;
-    }
-  });
+  const [shouldShow, setShouldShow] = useState<boolean>(true);
   const [progress, setProgress] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -38,11 +30,6 @@ export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
       if (finished) return;
       finished = true;
       setProgress(100);
-      try {
-        window.sessionStorage.setItem(PRELOADER_SESSION_KEY, '1');
-      } catch {
-        // Ignore storage restrictions
-      }
       exitTimer = window.setTimeout(() => {
         setIsExiting(true);
         doneTimer = window.setTimeout(() => {

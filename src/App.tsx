@@ -30,6 +30,7 @@ import { StudioBriefsView } from './components/StudioBriefsView';
 import { CursorRing } from './components/CursorRing';
 import { LiquidPreloader } from './components/LiquidPreloader';
 import { TiltCard } from './components/TiltCard';
+import { StackedServiceDeck } from './components/StackedServiceDeck';
 
 const SLIDE_ORDER: StudioSlide[] = ['hub', 'work', 'briefs'];
 
@@ -345,19 +346,17 @@ export default function App() {
             {displayedSlide === 'hub' && (
               <div className="flex flex-col flex-1 min-h-0 justify-center gap-4 sm:gap-5">
                 <div>
-                  {/* Signature blue sparkle emblem */}
-                  <div className="-ml-1.5 mb-2 sm:mb-2.5 anim-fade-up" style={{ animationDelay: '40ms' }}>
-                    <SparkleEmblem className="w-10 h-10 sm:w-12 sm:h-12 anim-sparkle-float" />
-                  </div>
-
-                  {/* Greeting copy */}
+                  {/* Greeting copy with inline sparkle emblem */}
                   <h1
-                    className="anim-fade-up text-[20px] sm:text-[25px] font-semibold tracking-[-0.025em] text-[#111317] leading-tight"
-                    style={{ animationDelay: '85ms' }}
+                    className="anim-fade-up flex items-center gap-2 text-[22px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[#111317] leading-tight"
+                    style={{ animationDelay: '65ms' }}
                   >
-                    Hi, there{' '}
-                    <span className="inline-block origin-bottom-right" role="img" aria-label="wave">
-                      👋
+                    <SparkleEmblem className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 anim-sparkle-float" />
+                    <span>
+                      Hi, there{' '}
+                      <span className="inline-block origin-bottom-right" role="img" aria-label="wave">
+                        👋
+                      </span>
                     </span>
                   </h1>
                   <p
@@ -367,8 +366,17 @@ export default function App() {
                     Tell us what you need, and we&apos;ll handle the rest.
                   </p>
 
-                  {/* 3-Card Creative Grid sized to stay fully visible inside 100dvh */}
-                  <div className="mt-4 sm:mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                  {/* Stacked Cards With Depth on mobile & tablet */}
+                  <div className="mt-4 lg:hidden anim-fade-up" style={{ animationDelay: '160ms' }}>
+                    <StackedServiceDeck
+                      services={SERVICE_OPTIONS}
+                      selectedServiceId={selectedService?.id ?? null}
+                      onSelectService={handleSelectServiceCard}
+                    />
+                  </div>
+
+                  {/* 3-Card Creative Grid on desktop */}
+                  <div className="mt-5 sm:mt-6 hidden lg:grid grid-cols-3 gap-4">
                     {SERVICE_OPTIONS.map((service, idx) => {
                       const isSelected = selectedService?.id === service.id;
                       return (
@@ -386,7 +394,7 @@ export default function App() {
                               type="button"
                               onClick={() => handleSelectServiceCard(service)}
                               aria-pressed={isSelected}
-                              className={`group relative overflow-hidden w-full rounded-[24px] sm:rounded-[28px] text-left h-[112px] sm:h-[clamp(165px,26dvh,228px)] p-4 sm:p-5 transition-shadow duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
+                              className={`group relative overflow-hidden w-full rounded-[28px] text-left h-[clamp(180px,26dvh,228px)] p-5 transition-shadow duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
                                 service.cardClass
                               } ${
                                 isSelected
@@ -394,12 +402,12 @@ export default function App() {
                                   : 'hover:shadow-[0_24px_42px_-16px_rgba(33,81,227,0.22)]'
                               }`}
                             >
-                              <div className="relative z-10 text-[15px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
+                              <div className="relative z-10 text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
                                 <span className="block">{service.titleTop}</span>
                                 <span className="block">{service.titleBottom}</span>
                               </div>
 
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] sm:h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
                                 {service.id === '3d-object' ? (
                                   <Object3DArtwork />
                                 ) : service.id === 'video' ? (
