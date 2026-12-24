@@ -4,7 +4,7 @@
  */
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Plus, ArrowRight, Check } from 'lucide-react';
+import { Plus, Check } from 'lucide-react';
 import {
   SERVICE_OPTIONS,
   INITIAL_BRIEFS,
@@ -15,7 +15,6 @@ import {
   StudioTemplate,
 } from './data/studioData';
 import {
-  BrandMark,
   SparkleEmblem,
   StudioAvatar,
   Object3DArtwork,
@@ -28,6 +27,9 @@ import { StudioProfileMenu } from './components/StudioProfileMenu';
 import { StudioContactModal } from './components/StudioContactModal';
 import { StudioTemplatesView } from './components/StudioTemplatesView';
 import { StudioBriefsView } from './components/StudioBriefsView';
+import { CursorRing } from './components/CursorRing';
+import { LiquidPreloader } from './components/LiquidPreloader';
+import { TiltCard } from './components/TiltCard';
 
 const SLIDE_ORDER: StudioSlide[] = ['hub', 'work', 'briefs'];
 
@@ -59,6 +61,11 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [appReady, setAppReady] = useState(false);
+
+  const handlePreloaderComplete = useCallback(() => {
+    setAppReady(true);
+  }, []);
 
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -242,13 +249,6 @@ export default function App() {
     setBriefs((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const swipeLabel =
-    activeSlide === 'hub'
-      ? 'Swipe for More'
-      : activeSlide === 'work'
-      ? 'View Active Briefs'
-      : 'Back to Studio';
-
   const slideAnimationClass =
     slidePhase === 'exiting'
       ? slideDirection === 'next'
@@ -262,61 +262,20 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen studio-shell flex flex-col justify-between px-4 sm:px-8 lg:px-12 py-5 sm:py-7"
+      className="min-h-screen studio-shell flex flex-col p-4 sm:p-6 lg:p-8"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top outer frame bar — quiet minimal balance matching screenshot */}
-      <header className="anim-fade-down w-full max-w-[1280px] mx-auto flex items-center justify-between gap-6">
-        <button
-          type="button"
-          onClick={() => navigateToSlide('hub')}
-          className="inline-flex items-center gap-2.5 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] rounded-lg whitespace-nowrap shrink-0"
-          aria-label="Sievora Studio home"
-        >
-          <BrandMark className="w-[26px] h-[26px] transition-transform duration-200 group-hover:scale-105" />
-          <span className="text-[19px] font-bold tracking-[-0.03em] text-[#111317]">
-            Sievora
-          </span>
-        </button>
-
-        <nav className="flex items-center gap-5 sm:gap-7" aria-label="Primary navigation">
-          {(
-            [
-              { id: 'hub', label: 'Studio' },
-              { id: 'work', label: 'Work' },
-              { id: 'briefs', label: 'Briefs' },
-            ] as { id: StudioSlide; label: string }[]
-          ).map((item) => {
-            const isActive = activeSlide === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateToSlide(item.id)}
-                className={`relative text-[15px] sm:text-[16px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] rounded ${
-                  isActive
-                    ? 'text-[#393f4a]'
-                    : 'text-[#8b909a] hover:text-[#111317]'
-                }`}
-              >
-                {item.label}
-                {item.id === 'briefs' && briefs.length > 0 && (
-                  <span className="ml-1 text-[12px] text-[#9aa0ab] tabular-nums">
-                    {briefs.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </header>
+      <LiquidPreloader onComplete={handlePreloaderComplete} />
+      <CursorRing />
 
       {/* Main centered floating soft-glass showcase card */}
-      <main className="w-full flex-1 flex flex-col items-center justify-center py-7 sm:py-10">
+      <main className="w-full flex-1 flex flex-col">
         <section
           aria-label="Sievora Studio Workspace"
-          className="anim-card-rise relative overflow-hidden w-full max-w-[740px] showcase-card rounded-[38px] sm:rounded-[52px] px-5 py-6 sm:px-10 sm:py-9 transition-all duration-300 flex flex-col"
+          className={`relative overflow-hidden w-full flex-1 showcase-card rounded-[38px] sm:rounded-[52px] px-5 py-6 sm:px-10 sm:py-9 transition-all duration-300 flex flex-col ${
+            appReady ? 'anim-card-rise' : 'opacity-0'
+          }`}
         >
           {/* Inner card header bar matching screenshot */}
           <div className="flex items-center justify-between gap-4">
@@ -382,7 +341,7 @@ export default function App() {
           </div>
 
           {/* Slide Body with directional enter/exit transitions */}
-          <div className={`mt-6 sm:mt-8 flex-1 flex flex-col ${slideAnimationClass}`}>
+          <div className={`mt-6 sm:mt-8 flex-1 w-full max-w-[880px] mx-auto flex flex-col ${slideAnimationClass}`}>
             {displayedSlide === 'hub' && (
               <div className="flex flex-col flex-1 justify-between">
                 <div>
@@ -413,35 +372,45 @@ export default function App() {
                     {SERVICE_OPTIONS.map((service, idx) => {
                       const isSelected = selectedService?.id === service.id;
                       return (
-                        <button
+                        <div
                           key={service.id}
-                          type="button"
-                          onClick={() => handleSelectServiceCard(service)}
-                          aria-pressed={isSelected}
                           style={{ animationDelay: `${160 + idx * 55}ms` }}
-                          className={`anim-fade-up group relative overflow-hidden rounded-[28px] sm:rounded-[30px] text-left aspect-[1.6/1] sm:aspect-[1/1.02] min-h-[178px] sm:min-h-[212px] p-5 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
-                            service.cardClass
-                          } ${
-                            isSelected
-                              ? 'ring-2 ring-[#43a1ff] -translate-y-1 shadow-[0_22px_38px_-18px_rgba(45,98,240,0.3)]'
-                              : 'hover:-translate-y-1.5 hover:shadow-[0_20px_36px_-18px_rgba(32,56,112,0.2)]'
-                          }`}
+                          className="anim-fade-up flex"
                         >
-                          <div className="relative z-10 text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
-                            <span className="block">{service.titleTop}</span>
-                            <span className="block">{service.titleBottom}</span>
-                          </div>
+                          <TiltCard
+                            maxTilt={9}
+                            scale={1.03}
+                            className="flex w-full"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleSelectServiceCard(service)}
+                              aria-pressed={isSelected}
+                              className={`group relative overflow-hidden w-full rounded-[28px] sm:rounded-[30px] text-left aspect-[1.6/1] sm:aspect-auto sm:h-[224px] lg:h-[244px] min-h-[178px] p-5 transition-shadow duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
+                                service.cardClass
+                              } ${
+                                isSelected
+                                  ? 'ring-2 ring-[#43a1ff] shadow-[0_24px_42px_-16px_rgba(33,81,227,0.32)]'
+                                  : 'hover:shadow-[0_24px_42px_-16px_rgba(33,81,227,0.22)]'
+                              }`}
+                            >
+                              <div className="relative z-10 text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
+                                <span className="block">{service.titleTop}</span>
+                                <span className="block">{service.titleBottom}</span>
+                              </div>
 
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] sm:h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
-                            {service.id === '3d-object' ? (
-                              <Object3DArtwork />
-                            ) : service.id === 'video' ? (
-                              <VideoMotionArtwork />
-                            ) : (
-                              <ImageCollageArtwork />
-                            )}
-                          </div>
-                        </button>
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] sm:h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
+                                {service.id === '3d-object' ? (
+                                  <Object3DArtwork />
+                                ) : service.id === 'video' ? (
+                                  <VideoMotionArtwork />
+                                ) : (
+                                  <ImageCollageArtwork />
+                                )}
+                              </div>
+                            </button>
+                          </TiltCard>
+                        </div>
                       );
                     })}
                   </div>
@@ -501,6 +470,31 @@ export default function App() {
             )}
           </div>
 
+          {/* Quiet slide indicator dots tucked inside card bottom so all four outer margins stay equal */}
+          <div
+            className="anim-fade-up mt-6 flex items-center justify-center gap-2"
+            style={{ animationDelay: '300ms' }}
+            role="tablist"
+            aria-label="Workspace slides"
+          >
+            {SLIDE_ORDER.map((slide) => {
+              const active = activeSlide === slide;
+              return (
+                <button
+                  key={slide}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`Go to ${slide} view`}
+                  onClick={() => navigateToSlide(slide)}
+                  className={`h-1.5 rounded-full transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
+                    active ? 'w-6 bg-[#4b5563]' : 'w-1.5 bg-[#c8ccd3] hover:bg-[#9aa0aa]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
           <StudioMenuDrawer
             open={menuOpen}
             onClose={() => setMenuOpen(false)}
@@ -514,58 +508,7 @@ export default function App() {
             onOpenContact={() => setContactOpen(true)}
           />
         </section>
-
-        {/* Quiet slide indicator dots */}
-        <div
-          className="anim-fade-up mt-5 flex items-center gap-2"
-          style={{ animationDelay: '300ms' }}
-          role="tablist"
-          aria-label="Workspace slides"
-        >
-          {SLIDE_ORDER.map((slide) => {
-            const active = activeSlide === slide;
-            return (
-              <button
-                key={slide}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={`Go to ${slide} view`}
-                onClick={() => navigateToSlide(slide)}
-                className={`h-1.5 rounded-full transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
-                  active ? 'w-6 bg-[#4b5563]' : 'w-1.5 bg-[#c8ccd3] hover:bg-[#9aa0aa]'
-                }`}
-              />
-            );
-          })}
-        </div>
       </main>
-
-      {/* Bottom outer frame bar matching screenshot */}
-      <footer
-        className="anim-fade-up w-full max-w-[1280px] mx-auto flex items-center justify-between gap-4 text-[14px] sm:text-[16px]"
-        style={{ animationDelay: '220ms' }}
-      >
-        <button
-          type="button"
-          onClick={() => setContactOpen(true)}
-          className="text-[#8b909a] hover:text-[#111317] transition-colors tracking-[-0.01em] cursor-pointer whitespace-nowrap"
-        >
-          sievora.studio
-        </button>
-
-        <button
-          type="button"
-          onClick={goNextSlide}
-          className="group inline-flex items-center gap-2 text-[#8b909a] hover:text-[#111317] transition-colors tracking-[-0.01em] cursor-pointer whitespace-nowrap"
-        >
-          <span>{swipeLabel}</span>
-          <ArrowRight
-            className="w-[18px] h-[18px] transition-transform duration-200 group-hover:translate-x-1"
-            strokeWidth={1.75}
-          />
-        </button>
-      </footer>
 
       {/* Contact Dialog */}
       <StudioContactModal

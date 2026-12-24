@@ -48,6 +48,16 @@ export function BriefComposer({
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [removingIds, setRemovingIds] = useState<string[]>([]);
+  const [isShaking, setIsShaking] = useState(false);
+
+  const triggerShake = () => {
+    setIsShaking(false);
+    window.requestAnimationFrame(() => {
+      setIsShaking(true);
+      inputRef.current?.focus();
+      window.setTimeout(() => setIsShaking(false), 440);
+    });
+  };
 
   const handleAnimatedRemove = (id: string) => {
     setRemovingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -117,6 +127,8 @@ export function BriefComposer({
       event.preventDefault();
       if (canSubmit) {
         onSubmit();
+      } else if (!isSubmitting) {
+        triggerShake();
       }
     }
   };
@@ -125,9 +137,15 @@ export function BriefComposer({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (canSubmit) onSubmit();
+        if (canSubmit) {
+          onSubmit();
+        } else if (!isSubmitting) {
+          triggerShake();
+        }
       }}
-      className="composer-surface rounded-[30px] sm:rounded-[34px] px-5 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-5 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-[#58adff]/30"
+      className={`composer-surface rounded-[30px] sm:rounded-[34px] px-5 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-5 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-[#58adff]/30 ${
+        isShaking ? 'anim-shake' : ''
+      }`}
     >
       {/* Hidden file pickers */}
       <input
@@ -320,7 +338,6 @@ export function BriefComposer({
         <div className="relative group/hint">
           <button
             type="submit"
-            disabled={!canSubmit}
             aria-label="Send project brief"
             className={`w-[50px] h-[50px] rounded-full inline-flex items-center justify-center text-white transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff] ${
               canSubmit

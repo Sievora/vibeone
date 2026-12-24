@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Trash2, Plus, ChevronDown, Paperclip, CheckCircle2 } from 'lucide-react';
 import { StudioBrief } from '../data/studioData';
+import { TiltCard } from './TiltCard';
 
 interface StudioBriefsViewProps {
   briefs: StudioBrief[];
@@ -105,10 +106,10 @@ export function StudioBriefsView({
               <div
                 key={brief.id}
                 style={{ animationDelay: isRemoving ? '0ms' : `${idx * 45}ms` }}
-                className={`rounded-[24px] bg-white border border-[#edf0f5] shadow-[0_10px_24px_-18px_rgba(17,24,39,0.12)] transition-all duration-200 ${
-                  isRemoving ? 'anim-slide-out-left pointer-events-none' : 'anim-fade-up'
-                }`}
+                className={isRemoving ? 'anim-slide-out-left pointer-events-none' : 'anim-fade-up'}
               >
+                <TiltCard maxTilt={3.2} scale={1.008}>
+                  <div className="rounded-[24px] bg-white border border-[#edf0f5] shadow-[0_10px_24px_-18px_rgba(17,24,39,0.12)] hover:shadow-[0_16px_32px_-18px_rgba(33,81,227,0.16)] transition-shadow duration-200">
                 <div className="flex items-center justify-between gap-3 px-5 py-4">
                   <button
                     type="button"
@@ -197,7 +198,9 @@ export function StudioBriefsView({
                     </div>
                   </div>
                 </div>
-              </div>
+                </div>
+              </TiltCard>
+            </div>
             );
           })
         )}

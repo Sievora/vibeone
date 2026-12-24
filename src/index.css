@@ -242,6 +242,48 @@
   }
 }
 
+@keyframes studio-wave-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes studio-wave-drift-reverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studio-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  14% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  28% {
+    transform: translate3d(7px, 0, 0);
+  }
+  42% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  56% {
+    transform: translate3d(5px, 0, 0);
+  }
+  70% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  84% {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
 .anim-fade-up {
   animation: studio-fade-up 520ms var(--ease-studio) both;
 }
@@ -296,6 +338,18 @@
 
 .anim-sparkle-float {
   animation: studio-sparkle-float 4.6s ease-in-out infinite;
+}
+
+.anim-wave-front {
+  animation: studio-wave-drift 2.1s linear infinite;
+}
+
+.anim-wave-back {
+  animation: studio-wave-drift-reverse 2.8s linear infinite;
+}
+
+.anim-shake {
+  animation: studio-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

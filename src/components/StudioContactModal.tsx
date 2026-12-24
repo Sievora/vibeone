@@ -12,10 +12,24 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
   const [scope, setScope] = useState('Brand Campaign');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  const [invalidFields, setInvalidFields] = useState<{
+    name?: boolean;
+    email?: boolean;
+    notes?: boolean;
+  }>({});
+  const [isShaking, setIsShaking] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const [shouldRender, setShouldRender] = useState(open);
   const [isExiting, setIsExiting] = useState(false);
+
+  const triggerShake = () => {
+    setIsShaking(false);
+    window.requestAnimationFrame(() => {
+      setIsShaking(true);
+      window.setTimeout(() => setIsShaking(false), 440);
+    });
+  };
 
   useEffect(() => {
     if (open) {
@@ -28,6 +42,8 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
         setIsExiting(false);
         setSubmitted(false);
         setError('');
+        setInvalidFields({});
+        setIsShaking(false);
       }, 210);
       return () => window.clearTimeout(timer);
     }
@@ -46,19 +62,29 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(email.trim())) {
-      setError('Please enter a valid work email.');
+    const nextInvalid: { name?: boolean; email?: boolean; notes?: boolean } = {};
+
+    if (!name.trim()) nextInvalid.name = true;
+    if (!emailPattern.test(email.trim())) nextInvalid.email = true;
+    if (notes.trim().length < 8) nextInvalid.notes = true;
+
+    if (nextInvalid.name || nextInvalid.email || nextInvalid.notes) {
+      setInvalidFields(nextInvalid);
+      if (nextInvalid.name && nextInvalid.email && nextInvalid.notes) {
+        setError('Please fill in your name, email, and project details.');
+      } else if (nextInvalid.name) {
+        setError('Please enter your name.');
+      } else if (nextInvalid.email) {
+        setError('Please enter a valid work email.');
+      } else {
+        setError('Share a quick note about your project timeline or goal.');
+      }
+      triggerShake();
       return;
     }
-    if (notes.trim().length < 8) {
-      setError('Share a quick note about your project timeline or goal.');
-      return;
-    }
+
+    setInvalidFields({});
     setError('');
     setSubmitted(true);
   };
@@ -129,7 +155,11 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4 anim-fade-up" noValidate>
+          <form
+            onSubmit={handleSubmit}
+            className={`mt-6 space-y-4 ${isShaking ? 'anim-shake' : 'anim-fade-up'}`}
+            noValidate
+          >
             <div>
               <label htmlFor="contact-name" className="block text-[12px] font-semibold text-[#4a505c] mb-1.5">
                 Full name
@@ -138,9 +168,19 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
                 id="contact-name"
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                aria-invalid={Boolean(invalidFields.name)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (invalidFields.name) {
+                    setInvalidFields((prev) => ({ ...prev, name: false }));
+                  }
+                }}
                 placeholder="Jordan Ellis"
-                className="w-full rounded-2xl bg-[#f5f7fb] border border-[#e6ebf2] px-4 py-2.5 text-[14px] text-[#111317] placeholder:text-[#98a0ad] focus:outline-none focus:border-[#43a1ff] focus:bg-white transition-colors"
+                className={`w-full rounded-2xl border px-4 py-2.5 text-[14px] text-[#111317] placeholder:text-[#98a0ad] focus:outline-none transition-colors ${
+                  invalidFields.name
+                    ? 'border-[#e03e52] bg-[#fff5f6] focus:border-[#e03e52]'
+                    : 'bg-[#f5f7fb] border-[#e6ebf2] focus:border-[#43a1ff] focus:bg-white'
+                }`}
               />
             </div>
 
@@ -152,9 +192,19 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
                 id="contact-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={Boolean(invalidFields.email)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (invalidFields.email) {
+                    setInvalidFields((prev) => ({ ...prev, email: false }));
+                  }
+                }}
                 placeholder="jordan@company.com"
-                className="w-full rounded-2xl bg-[#f5f7fb] border border-[#e6ebf2] px-4 py-2.5 text-[14px] text-[#111317] placeholder:text-[#98a0ad] focus:outline-none focus:border-[#43a1ff] focus:bg-white transition-colors"
+                className={`w-full rounded-2xl border px-4 py-2.5 text-[14px] text-[#111317] placeholder:text-[#98a0ad] focus:outline-none transition-colors ${
+                  invalidFields.email
+                    ? 'border-[#e03e52] bg-[#fff5f6] focus:border-[#e03e52]'
+                    : 'bg-[#f5f7fb] border-[#e6ebf2] focus:border-[#43a1ff] focus:bg-white'
+                }`}
               />
             </div>
 
@@ -188,9 +238,19 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
                 id="contact-notes"
                 rows={3}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                aria-invalid={Boolean(invalidFields.notes)}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  if (invalidFields.notes) {
+                    setInvalidFields((prev) => ({ ...prev, notes: false }));
+                  }
+                }}
                 placeholder="Share deliverables, target launch date, or reference links..."
-                className="w-full resize-none rounded-2xl bg-[#f5f7fb] border border-[#e6ebf2] px-4 py-2.5 text-[14px] text-[#111317] placeholder:text-[#98a0ad] focus:outline-none focus:border-[#43a1ff] focus:bg-white transition-colors"
+                className={`w-full resize-none rounded-2xl border px-4 py-2.5 text-[14px] text-[#111317] placeholder:text-[#98a0ad] focus:outline-none transition-colors ${
+                  invalidFields.notes
+                    ? 'border-[#e03e52] bg-[#fff5f6] focus:border-[#e03e52]'
+                    : 'bg-[#f5f7fb] border-[#e6ebf2] focus:border-[#43a1ff] focus:bg-white'
+                }`}
               />
             </div>
 
