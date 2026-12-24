@@ -32,8 +32,8 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
       : STUDIO_TEMPLATES.filter((item) => item.category === filter);
 
   return (
-    <div className="flex flex-col flex-1">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="flex flex-col flex-1 min-h-0 justify-center">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 shrink-0">
         <div>
           <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-[#111317] text-balance">
             Selected Work & Templates
@@ -72,7 +72,7 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
 
       <div
         key={filter}
-        className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        className="mt-4 sm:mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5"
       >
         {visibleTemplates.map((template, idx) => (
           <div
@@ -88,11 +88,11 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
               <button
                 type="button"
                 onClick={() => onSelectTemplate(template)}
-                className="group w-full text-left rounded-[24px] bg-white p-3.5 shadow-[0_12px_28px_-20px_rgba(17,24,39,0.12)] border border-[#eef1f6] hover:shadow-[0_22px_40px_-18px_rgba(33,81,227,0.2)] transition-shadow duration-200 cursor-pointer flex flex-col justify-between"
+                className="group w-full text-left rounded-[22px] bg-white p-3 shadow-[0_12px_28px_-20px_rgba(17,24,39,0.12)] border border-[#eef1f6] hover:shadow-[0_22px_40px_-18px_rgba(33,81,227,0.2)] transition-shadow duration-200 cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   <div
-                    className={`relative h-[108px] rounded-[18px] overflow-hidden ${template.accentGradient}`}
+                    className={`relative h-[clamp(76px,12dvh,102px)] rounded-[16px] overflow-hidden ${template.accentGradient}`}
                   >
                     <div className="absolute inset-x-0 bottom-0 h-[92%] opacity-95 group-hover:scale-[1.04] transition-transform duration-300">
                       {template.category === '3d-object' ? (
@@ -103,20 +103,20 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
                         <ImageCollageArtwork />
                       )}
                     </div>
-                    <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/80 backdrop-blur-sm inline-flex items-center justify-center text-[#111317] opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/80 backdrop-blur-sm inline-flex items-center justify-center text-[#111317] opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
 
-                  <h3 className="mt-3 text-[14px] font-semibold text-[#111317] leading-snug group-hover:text-[#1e4de0] transition-colors">
+                  <h3 className="mt-2.5 text-[13.5px] font-semibold text-[#111317] leading-snug group-hover:text-[#1e4de0] transition-colors">
                     {template.title}
                   </h3>
-                  <p className="mt-1 text-[12px] leading-[1.45] text-[#646b78] line-clamp-2">
+                  <p className="mt-0.5 text-[12px] leading-[1.4] text-[#646b78] line-clamp-2">
                     {template.description}
                   </p>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-[#f2f4f8] flex items-center gap-1.5 text-[11px] text-[#7c8391] tabular-nums">
+                <div className="mt-2 pt-2 border-t border-[#f2f4f8] flex items-center gap-1.5 text-[11px] text-[#7c8391] tabular-nums">
                   <span>{template.categoryLabel}</span>
                   <span aria-hidden="true">·</span>
                   <span>{template.format}</span>

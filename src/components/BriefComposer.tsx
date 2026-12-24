@@ -143,7 +143,7 @@ export function BriefComposer({
           triggerShake();
         }
       }}
-      className={`composer-surface rounded-[30px] sm:rounded-[34px] px-5 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-5 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-[#58adff]/30 ${
+      className={`composer-surface rounded-[28px] sm:rounded-[32px] px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-[#58adff]/30 ${
         isShaking ? 'anim-shake' : ''
       }`}
     >
@@ -223,7 +223,7 @@ export function BriefComposer({
               ? selectedService.promptPlaceholder
               : 'Describe your project brief...'
           }
-          className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-[#111317] placeholder:text-[#7a808b] focus:outline-none min-h-[48px] max-h-[120px]"
+          className="w-full resize-none bg-transparent text-[15px] leading-[1.45] text-[#111317] placeholder:text-[#7a808b] focus:outline-none min-h-[38px] max-h-[82px]"
           aria-label="Project brief description"
         />
       </div>
@@ -268,7 +268,7 @@ export function BriefComposer({
       )}
 
       {/* Action toolbar row */}
-      <div className="mt-4 flex items-center justify-between gap-4">
+      <div className="mt-2.5 sm:mt-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-1 sm:gap-2">
           <div className="relative group/hint">
             <button

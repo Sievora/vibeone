@@ -41,8 +41,8 @@ export function StudioBriefsView({
       : briefs.filter((brief) => brief.status === statusFilter);
 
   return (
-    <div className="flex flex-col flex-1">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="flex flex-col flex-1 min-h-0 justify-center">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 shrink-0">
         <div>
           <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-[#111317]">
             Active Studio Briefs
@@ -73,7 +73,7 @@ export function StudioBriefsView({
         </div>
       </div>
 
-      <div key={statusFilter} className="mt-6 space-y-3 flex-1">
+      <div key={statusFilter} className="mt-4 sm:mt-5 space-y-2.5 overflow-y-auto no-scrollbar max-h-full pr-0.5 py-0.5">
         {visibleBriefs.length === 0 ? (
           <div className="anim-pop-in rounded-[26px] bg-white/80 border border-[#edf0f5] py-12 px-6 text-center">
             <p className="text-[15px] font-semibold text-[#111317]">

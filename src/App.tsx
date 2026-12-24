@@ -262,7 +262,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen studio-shell flex flex-col p-4 sm:p-6 lg:p-8"
+      className="h-dvh w-screen overflow-hidden studio-shell flex flex-col p-3.5 sm:p-5 lg:p-6"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -270,15 +270,15 @@ export default function App() {
       <CursorRing />
 
       {/* Main centered floating soft-glass showcase card */}
-      <main className="w-full flex-1 flex flex-col">
+      <main className="w-full flex-1 min-h-0 flex flex-col">
         <section
           aria-label="Sievora Studio Workspace"
-          className={`relative overflow-hidden w-full flex-1 showcase-card rounded-[38px] sm:rounded-[52px] px-5 py-6 sm:px-10 sm:py-9 transition-all duration-300 flex flex-col ${
+          className={`relative overflow-hidden w-full flex-1 min-h-0 showcase-card rounded-[34px] sm:rounded-[48px] px-5 py-4 sm:px-9 sm:py-6 transition-all duration-300 flex flex-col ${
             appReady ? 'anim-card-rise' : 'opacity-0'
           }`}
         >
           {/* Inner card header bar matching screenshot */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-4 sm:gap-6 min-w-0">
               <button
                 type="button"
@@ -299,15 +299,15 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
               <div className="relative group/hint">
                 <button
                   type="button"
                   onClick={handleStartNewBrief}
                   aria-label="Start a new brief"
-                  className="w-12 h-12 sm:w-[58px] sm:h-[58px] rounded-full bg-white circle-action-shadow inline-flex items-center justify-center text-[#111317] hover:scale-[1.04] active:scale-[0.98] hover:text-[#2d62f0] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
+                  className="w-11 h-11 sm:w-[50px] sm:h-[50px] rounded-full bg-white circle-action-shadow inline-flex items-center justify-center text-[#111317] hover:scale-[1.04] active:scale-[0.98] hover:text-[#2d62f0] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
                 >
-                  <Plus className="w-6 h-6 sm:w-[26px] sm:h-[26px]" strokeWidth={1.7} />
+                  <Plus className="w-5 h-5 sm:w-[24px] sm:h-[24px]" strokeWidth={1.7} />
                 </button>
                 <div
                   aria-hidden="true"
@@ -323,7 +323,7 @@ export default function App() {
                   onClick={() => setProfileOpen((prev) => !prev)}
                   aria-label="Open account menu"
                   aria-expanded={profileOpen}
-                  className="w-12 h-12 sm:w-[58px] sm:h-[58px] rounded-full overflow-hidden ring-2 ring-white/90 circle-action-shadow hover:scale-[1.04] active:scale-[0.98] transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
+                  className="w-11 h-11 sm:w-[50px] sm:h-[50px] rounded-full overflow-hidden ring-2 ring-white/90 circle-action-shadow hover:scale-[1.04] active:scale-[0.98] transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
                 >
                   <StudioAvatar />
                 </button>
@@ -341,18 +341,18 @@ export default function App() {
           </div>
 
           {/* Slide Body with directional enter/exit transitions */}
-          <div className={`mt-6 sm:mt-8 flex-1 w-full max-w-[880px] mx-auto flex flex-col ${slideAnimationClass}`}>
+          <div className={`mt-3 sm:mt-4 flex-1 min-h-0 w-full max-w-[900px] mx-auto px-2 py-2 flex flex-col overflow-y-auto no-scrollbar ${slideAnimationClass}`}>
             {displayedSlide === 'hub' && (
-              <div className="flex flex-col flex-1 justify-between">
+              <div className="flex flex-col flex-1 min-h-0 justify-center gap-4 sm:gap-5">
                 <div>
                   {/* Signature blue sparkle emblem */}
-                  <div className="-ml-1.5 mb-3 sm:mb-4 anim-fade-up" style={{ animationDelay: '40ms' }}>
-                    <SparkleEmblem className="w-12 h-12 sm:w-14 sm:h-14 anim-sparkle-float" />
+                  <div className="-ml-1.5 mb-2 sm:mb-2.5 anim-fade-up" style={{ animationDelay: '40ms' }}>
+                    <SparkleEmblem className="w-10 h-10 sm:w-12 sm:h-12 anim-sparkle-float" />
                   </div>
 
                   {/* Greeting copy */}
                   <h1
-                    className="anim-fade-up text-[22px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[#111317] leading-tight"
+                    className="anim-fade-up text-[20px] sm:text-[25px] font-semibold tracking-[-0.025em] text-[#111317] leading-tight"
                     style={{ animationDelay: '85ms' }}
                   >
                     Hi, there{' '}
@@ -361,14 +361,14 @@ export default function App() {
                     </span>
                   </h1>
                   <p
-                    className="anim-fade-up mt-1.5 text-[15px] sm:text-[17px] text-[#4b525f] leading-[1.45] max-w-[46ch]"
+                    className="anim-fade-up mt-1 text-[14px] sm:text-[16px] text-[#4b525f] leading-[1.4] max-w-[46ch]"
                     style={{ animationDelay: '125ms' }}
                   >
                     Tell us what you need, and we&apos;ll handle the rest.
                   </p>
 
-                  {/* 3-Card Creative Grid matching screenshot proportions */}
-                  <div className="mt-7 sm:mt-9 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                  {/* 3-Card Creative Grid sized to stay fully visible inside 100dvh */}
+                  <div className="mt-4 sm:mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                     {SERVICE_OPTIONS.map((service, idx) => {
                       const isSelected = selectedService?.id === service.id;
                       return (
@@ -386,7 +386,7 @@ export default function App() {
                               type="button"
                               onClick={() => handleSelectServiceCard(service)}
                               aria-pressed={isSelected}
-                              className={`group relative overflow-hidden w-full rounded-[28px] sm:rounded-[30px] text-left aspect-[1.6/1] sm:aspect-auto sm:h-[224px] lg:h-[244px] min-h-[178px] p-5 transition-shadow duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
+                              className={`group relative overflow-hidden w-full rounded-[24px] sm:rounded-[28px] text-left h-[112px] sm:h-[clamp(165px,26dvh,228px)] p-4 sm:p-5 transition-shadow duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
                                 service.cardClass
                               } ${
                                 isSelected
@@ -394,12 +394,12 @@ export default function App() {
                                   : 'hover:shadow-[0_24px_42px_-16px_rgba(33,81,227,0.22)]'
                               }`}
                             >
-                              <div className="relative z-10 text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
+                              <div className="relative z-10 text-[15px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
                                 <span className="block">{service.titleTop}</span>
                                 <span className="block">{service.titleBottom}</span>
                               </div>
 
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] sm:h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] sm:h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
                                 {service.id === '3d-object' ? (
                                   <Object3DArtwork />
                                 ) : service.id === 'video' ? (
@@ -420,7 +420,7 @@ export default function App() {
                 {toastMessage && (
                   <div
                     role="status"
-                    className={`mt-5 flex items-center justify-between gap-3 rounded-2xl bg-[#eef6ff] px-4 py-2.5 text-[13px] text-[#1a49c4] ${
+                    className={`flex items-center justify-between gap-3 rounded-2xl bg-[#eef6ff] px-4 py-2 text-[13px] text-[#1a49c4] ${
                       toastExiting ? 'anim-pop-out' : 'anim-pop-in'
                     }`}
                   >
@@ -439,7 +439,7 @@ export default function App() {
                 )}
 
                 {/* Bottom floating white composer card */}
-                <div className="mt-6 sm:mt-7 anim-fade-up" style={{ animationDelay: '260ms' }}>
+                <div className="anim-fade-up" style={{ animationDelay: '260ms' }}>
                   <BriefComposer
                     value={briefText}
                     onChange={setBriefText}
@@ -472,7 +472,7 @@ export default function App() {
 
           {/* Quiet slide indicator dots tucked inside card bottom so all four outer margins stay equal */}
           <div
-            className="anim-fade-up mt-6 flex items-center justify-center gap-2"
+            className="anim-fade-up mt-3 sm:mt-4 shrink-0 flex items-center justify-center gap-2"
             style={{ animationDelay: '300ms' }}
             role="tablist"
             aria-label="Workspace slides"
