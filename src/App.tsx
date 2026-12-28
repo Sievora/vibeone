@@ -347,7 +347,7 @@ export default function App() {
       : '';
 
   return (
-    <div className="h-dvh w-screen overflow-hidden studio-shell flex flex-col p-3.5 sm:p-5 lg:p-6">
+    <div className="h-dvh w-screen overflow-hidden studio-shell flex flex-col p-0 sm:p-5 lg:p-6">
       <LiquidPreloader onComplete={handlePreloaderComplete} />
       <CursorRing />
       {fallbackWave && (
@@ -364,7 +364,7 @@ export default function App() {
       <main className="w-full flex-1 min-h-0 flex flex-col">
         <section
           aria-label="Sievora Studio Workspace"
-          className={`relative overflow-hidden w-full flex-1 min-h-0 showcase-card rounded-[34px] sm:rounded-[48px] px-5 py-4 sm:px-9 sm:py-6 transition-all duration-300 flex flex-col ${
+          className={`relative overflow-hidden w-full flex-1 min-h-0 showcase-card rounded-none sm:rounded-[48px] px-5 py-4 sm:px-9 sm:py-6 transition-all duration-300 flex flex-col ${
             appReady ? 'anim-card-rise' : 'opacity-0'
           }`}
         >
