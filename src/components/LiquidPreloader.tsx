@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const MAX_WAIT_MS = 5000;
+const MIN_WAIT_MS = 7000;
+const MAX_WAIT_MS = 9000;
 
 interface LiquidPreloaderProps {
   onComplete: () => void;
@@ -50,7 +51,7 @@ export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
     const startTime = performance.now();
     let docReady = document.readyState === 'complete';
     let fontsReady = !('fonts' in document);
-    let current = 4;
+    let current = 0;
 
     const handleLoad = () => {
       docReady = true;
@@ -66,7 +67,7 @@ export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
       });
     }
 
-    // Hard cap at 5 seconds so loading can never hang
+    // Hard cap at 9 seconds so loading can never hang
     const hardCapTimer = window.setTimeout(() => {
       docReady = true;
       fontsReady = true;
@@ -77,21 +78,20 @@ export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
       const assetsLoaded = docReady && fontsReady;
       const timeFraction = Math.min(1, elapsed / MAX_WAIT_MS);
 
-      // Move smoothly to ~86% while waiting, then glide swiftly to 100% once ready
-      const minVisualDuration = 1250;
+      // Fill steadily across the full 7 seconds even when assets finish early
       let target: number;
-      if (assetsLoaded && elapsed >= minVisualDuration) {
+      if (assetsLoaded && elapsed >= MIN_WAIT_MS) {
         target = 100;
       } else if (assetsLoaded) {
-        target = 10 + (elapsed / minVisualDuration) * 86;
+        target = (elapsed / MIN_WAIT_MS) * 98;
       } else {
-        target = Math.max(12, Math.min(88, timeFraction * 92));
+        target = Math.min(90, timeFraction * 94);
       }
 
-      const speed = target === 100 ? 0.14 : 0.085;
+      const speed = target === 100 ? 0.16 : 0.08;
       current += (target - current) * speed;
 
-      if (target === 100 && current >= 99.4) {
+      if (target === 100 && current >= 99.2) {
         setProgress(100);
         finishPreloader();
         return;
@@ -122,7 +122,7 @@ export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
     <div
       role="status"
       aria-live="polite"
-      aria-label={`Loading Sievora Studio, ${Math.round(clamped)} percent`}
+      aria-label="Loading Sievora Studio"
       className={`fixed inset-0 z-[90] flex flex-col items-center justify-center studio-shell transition-all duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isExiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
@@ -177,10 +177,6 @@ export function LiquidPreloader({ onComplete }: LiquidPreloaderProps) {
             fill="none"
           />
         </svg>
-
-        <span className="mt-5 text-[13px] font-medium text-[#2151e3] tabular-nums tracking-[0.01em]">
-          {Math.round(clamped)}%
-        </span>
       </div>
     </div>
   );

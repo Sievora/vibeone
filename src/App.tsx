@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Plus, Check } from 'lucide-react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
+import { Check } from 'lucide-react';
 import {
   SERVICE_OPTIONS,
   INITIAL_BRIEFS,
@@ -31,8 +32,8 @@ import { CursorRing } from './components/CursorRing';
 import { LiquidPreloader } from './components/LiquidPreloader';
 import { TiltCard } from './components/TiltCard';
 import { StackedServiceDeck } from './components/StackedServiceDeck';
-
-const SLIDE_ORDER: StudioSlide[] = ['hub', 'work', 'briefs'];
+import { PageSkeleton } from './components/PageSkeleton';
+import { ThemeToggleButton, ThemeMode } from './components/ThemeToggleButton';
 
 function getTimestampLabel(): string {
   const now = new Date();
@@ -44,9 +45,17 @@ function getTimestampLabel(): string {
 export default function App() {
   const [activeSlide, setActiveSlide] = useState<StudioSlide>('hub');
   const [displayedSlide, setDisplayedSlide] = useState<StudioSlide>('hub');
-  const [slidePhase, setSlidePhase] = useState<'idle' | 'exiting' | 'entering'>('idle');
-  const [slideDirection, setSlideDirection] = useState<'next' | 'prev'>('next');
-  const slideTimerRef = useRef<number | null>(null);
+  const [contentVersion, setContentVersion] = useState(0);
+  const [skeletonSlide, setSkeletonSlide] = useState<StudioSlide>('hub');
+  const [slidePhase, setSlidePhase] = useState<'idle' | 'exiting' | 'skeleton' | 'revealing'>('idle');
+  const [transitionRun, setTransitionRun] = useState<{
+    id: number;
+    target: StudioSlide;
+    withSkeleton: boolean;
+  } | null>(null);
+  const transitionCounterRef = useRef(0);
+  const visitedSlidesRef = useRef<Set<StudioSlide>>(new Set(['hub']));
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedService, setSelectedService] = useState<ServiceOption | null>(null);
   const [briefText, setBriefText] = useState('');
@@ -62,41 +71,158 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [contactOrigin, setContactOrigin] = useState<{ x: number; y: number } | null>(null);
   const [appReady, setAppReady] = useState(false);
+
+  const handleOpenContact = useCallback((origin?: { x: number; y: number }) => {
+    setContactOrigin(origin ?? null);
+    setContactOpen(true);
+  }, []);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      return window.localStorage.getItem('sievora-theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const [fallbackWave, setFallbackWave] = useState<{ id: number; mode: ThemeMode } | null>(null);
+  const waveIdRef = useRef(0);
+
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('sievora-theme', theme);
+    } catch {
+      // Ignore storage errors in private contexts
+    }
+  }, [theme]);
+
+  const handleTriggerTheme = useCallback((next: ThemeMode, origin: { x: number; y: number }) => {
+    const root = document.documentElement;
+    const endRadius = Math.hypot(
+      Math.max(origin.x, window.innerWidth - origin.x),
+      Math.max(origin.y, window.innerHeight - origin.y)
+    );
+    root.style.setProperty('--theme-origin-x', `${origin.x}px`);
+    root.style.setProperty('--theme-origin-y', `${origin.y}px`);
+    root.style.setProperty('--theme-radius', `${endRadius}px`);
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const docWithTransition = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+
+    if (!prefersReduced && typeof docWithTransition.startViewTransition === 'function') {
+      docWithTransition.startViewTransition(() => {
+        flushSync(() => {
+          root.setAttribute('data-theme', next);
+          setTheme(next);
+        });
+      });
+      return;
+    }
+
+    root.setAttribute('data-theme', next);
+    setTheme(next);
+
+    if (!prefersReduced) {
+      waveIdRef.current += 1;
+      const currentId = waveIdRef.current;
+      setFallbackWave({ id: currentId, mode: next });
+      window.setTimeout(() => {
+        setFallbackWave((prev) => (prev?.id === currentId ? null : prev));
+      }, 520);
+    }
+  }, []);
 
   const handlePreloaderComplete = useCallback(() => {
     setAppReady(true);
   }, []);
 
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
-  const touchStartX = useRef<number | null>(null);
 
   const navigateToSlide = useCallback(
-    (target: StudioSlide, explicitDir?: 'next' | 'prev') => {
+    (target: StudioSlide) => {
       if (target === activeSlide) return;
-      const currentIdx = SLIDE_ORDER.indexOf(activeSlide);
-      const targetIdx = SLIDE_ORDER.indexOf(target);
-      const dir = explicitDir ?? (targetIdx >= currentIdx ? 'next' : 'prev');
 
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const shouldShowSkeleton = !visitedSlidesRef.current.has(target);
+      visitedSlidesRef.current.add(target);
       setActiveSlide(target);
-      setSlideDirection(dir);
-      setSlidePhase('exiting');
 
-      if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
-      slideTimerRef.current = window.setTimeout(() => {
+      if (prefersReduced) {
+        setTransitionRun(null);
         setDisplayedSlide(target);
-        setSlidePhase('entering');
-        slideTimerRef.current = window.setTimeout(() => {
-          setSlidePhase('idle');
-        }, 360);
-      }, 190);
+        setSkeletonSlide(target);
+        setContentVersion((v) => v + 1);
+        setSlidePhase('idle');
+        scrollContainerRef.current?.scrollTo({ top: 0 });
+        return;
+      }
+
+      transitionCounterRef.current += 1;
+      setSkeletonSlide(target);
+      setSlidePhase('exiting');
+      setTransitionRun({
+        id: transitionCounterRef.current,
+        target,
+        withSkeleton: shouldShowSkeleton,
+      });
     },
     [activeSlide]
   );
 
   useEffect(() => {
+    if (!transitionRun) return;
+    const { target, withSkeleton } = transitionRun;
+
+    if (!withSkeleton) {
+      // Already visited in this session: direct blurred cross-fade without skeleton replay
+      const toReveal = window.setTimeout(() => {
+        scrollContainerRef.current?.scrollTo({ top: 0 });
+        setDisplayedSlide(target);
+        setContentVersion((v) => v + 1);
+        setSlidePhase('revealing');
+      }, 240);
+
+      const toIdle = window.setTimeout(() => {
+        setSlidePhase('idle');
+        setTransitionRun(null);
+      }, 720);
+
+      return () => {
+        window.clearTimeout(toReveal);
+        window.clearTimeout(toIdle);
+      };
+    }
+
+    // First visit this session: blur out -> 2s target skeleton -> blurred cross-fade reveal
+    const toSkeleton = window.setTimeout(() => {
+      scrollContainerRef.current?.scrollTo({ top: 0 });
+      setSlidePhase('skeleton');
+    }, 240);
+
+    const toReveal = window.setTimeout(() => {
+      setDisplayedSlide(target);
+      setContentVersion((v) => v + 1);
+      setSlidePhase('revealing');
+    }, 2240);
+
+    const toIdle = window.setTimeout(() => {
+      setSlidePhase('idle');
+      setTransitionRun(null);
+    }, 2740);
+
     return () => {
-      if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
+      window.clearTimeout(toSkeleton);
+      window.clearTimeout(toReveal);
+      window.clearTimeout(toIdle);
+    };
+  }, [transitionRun]);
+
+  useEffect(() => {
+    return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       if (toastClearRef.current) window.clearTimeout(toastClearRef.current);
     };
@@ -117,49 +243,13 @@ export default function App() {
     }, 3800);
   }, []);
 
-  const goNextSlide = useCallback(() => {
-    const idx = SLIDE_ORDER.indexOf(activeSlide);
-    const next = SLIDE_ORDER[(idx + 1) % SLIDE_ORDER.length];
-    navigateToSlide(next, 'next');
-  }, [activeSlide, navigateToSlide]);
-
-  const goPrevSlide = useCallback(() => {
-    const idx = SLIDE_ORDER.indexOf(activeSlide);
-    const prev = SLIDE_ORDER[(idx - 1 + SLIDE_ORDER.length) % SLIDE_ORDER.length];
-    navigateToSlide(prev, 'prev');
-  }, [activeSlide, navigateToSlide]);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || menuOpen || contactOpen) return;
-      if (event.key === 'ArrowRight') goNextSlide();
-      if (event.key === 'ArrowLeft') goPrevSlide();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [goNextSlide, goPrevSlide, menuOpen, contactOpen]);
-
-  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-  };
-
-  const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
-    if (touchStartX.current === null) return;
-    const endX = event.changedTouches[0]?.clientX ?? touchStartX.current;
-    const delta = touchStartX.current - endX;
-    touchStartX.current = null;
-    if (Math.abs(delta) < 60) return;
-    if (delta > 0) goNextSlide();
-    else goPrevSlide();
-  };
-
   const handleStartNewBrief = () => {
+    const switching = activeSlide !== 'hub';
     navigateToSlide('hub');
     setSelectedService(null);
     setBriefText('');
     setAttachments([]);
-    window.setTimeout(() => composerInputRef.current?.focus(), 260);
+    window.setTimeout(() => composerInputRef.current?.focus(), switching ? 740 : 120);
   };
 
   const handleSelectServiceCard = (service: ServiceOption) => {
@@ -175,8 +265,8 @@ export default function App() {
       SERVICE_OPTIONS.find((item) => item.id === template.category) ?? SERVICE_OPTIONS[0];
     setSelectedService(matchedService);
     setBriefText(template.briefText);
-    navigateToSlide('hub', 'prev');
-    window.setTimeout(() => composerInputRef.current?.focus(), 260);
+    navigateToSlide('hub');
+    window.setTimeout(() => composerInputRef.current?.focus(), 740);
   };
 
   const handleAddAttachment = (attachment: BriefAttachment) => {
@@ -219,7 +309,6 @@ export default function App() {
         attachments,
         status: 'In Review',
         createdAt: getTimestampLabel(),
-        turnaround: activeService.turnaround,
       };
 
       setBriefs((prev) => [newBrief, ...prev]);
@@ -250,25 +339,26 @@ export default function App() {
     setBriefs((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const slideAnimationClass =
+  const contentPhaseClass =
     slidePhase === 'exiting'
-      ? slideDirection === 'next'
-        ? 'anim-slide-out-left pointer-events-none'
-        : 'anim-slide-out-right pointer-events-none'
-      : slidePhase === 'entering'
-      ? slideDirection === 'next'
-        ? 'anim-slide-in-next'
-        : 'anim-slide-in-prev'
+      ? 'anim-blur-out pointer-events-none'
+      : slidePhase === 'revealing'
+      ? 'anim-page-reveal'
       : '';
 
   return (
-    <div
-      className="h-dvh w-screen overflow-hidden studio-shell flex flex-col p-3.5 sm:p-5 lg:p-6"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <div className="h-dvh w-screen overflow-hidden studio-shell flex flex-col p-3.5 sm:p-5 lg:p-6">
       <LiquidPreloader onComplete={handlePreloaderComplete} />
       <CursorRing />
+      {fallbackWave && (
+        <div
+          key={fallbackWave.id}
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 z-[80] anim-theme-wave-fallback ${
+            fallbackWave.mode === 'dark' ? 'bg-[#080808]' : 'bg-[#f3f3f4]'
+          }`}
+        />
+      )}
 
       {/* Main centered floating soft-glass showcase card */}
       <main className="w-full flex-1 min-h-0 flex flex-col">
@@ -285,7 +375,9 @@ export default function App() {
                 type="button"
                 onClick={() => setMenuOpen(true)}
                 aria-label="Open studio navigation"
-                className="w-11 h-11 rounded-full inline-flex flex-col items-center justify-center gap-[6px] hover:bg-[#eef3f9]/80 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
+                className={`w-11 h-11 rounded-full inline-flex flex-col items-center justify-center gap-[6px] hover:bg-[#eef3f9]/80 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
+                  menuOpen ? 'anim-menu-trigger-bounce' : ''
+                }`}
               >
                 <span className="w-6 h-[2px] rounded-full bg-[#111317]" />
                 <span className="w-6 h-[2px] rounded-full bg-[#111317]" />
@@ -301,30 +393,18 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-              <div className="relative group/hint">
-                <button
-                  type="button"
-                  onClick={handleStartNewBrief}
-                  aria-label="Start a new brief"
-                  className="w-11 h-11 sm:w-[50px] sm:h-[50px] rounded-full bg-white circle-action-shadow inline-flex items-center justify-center text-[#111317] hover:scale-[1.04] active:scale-[0.98] hover:text-[#2d62f0] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
-                >
-                  <Plus className="w-5 h-5 sm:w-[24px] sm:h-[24px]" strokeWidth={1.7} />
-                </button>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-20 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
-                >
-                  Start a new brief
-                </div>
-              </div>
+              <ThemeToggleButton theme={theme} onTriggerTheme={handleTriggerTheme} />
 
               <div className="relative">
                 <button
                   type="button"
+                  data-profile-trigger="true"
                   onClick={() => setProfileOpen((prev) => !prev)}
                   aria-label="Open account menu"
                   aria-expanded={profileOpen}
-                  className="w-11 h-11 sm:w-[50px] sm:h-[50px] rounded-full overflow-hidden ring-2 ring-white/90 circle-action-shadow hover:scale-[1.04] active:scale-[0.98] transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
+                  className={`w-11 h-11 sm:w-[50px] sm:h-[50px] rounded-full overflow-hidden ring-2 ring-white/90 circle-action-shadow hover:scale-[1.04] active:scale-[0.98] transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
+                    profileOpen ? 'anim-profile-trigger-bounce' : ''
+                  }`}
                 >
                   <StudioAvatar />
                 </button>
@@ -335,14 +415,23 @@ export default function App() {
                   briefCount={briefs.length}
                   onNewBrief={handleStartNewBrief}
                   onViewBriefs={() => navigateToSlide('briefs')}
-                  onOpenContact={() => setContactOpen(true)}
+                  onOpenContact={handleOpenContact}
                 />
               </div>
             </div>
           </div>
 
-          {/* Slide Body with directional enter/exit transitions */}
-          <div className={`mt-3 sm:mt-4 flex-1 min-h-0 w-full max-w-[900px] mx-auto px-2 py-2 flex flex-col overflow-y-auto no-scrollbar ${slideAnimationClass}`}>
+          {/* Slide Body with skeleton loader and blurred cross-fade reveal */}
+          <div
+            ref={scrollContainerRef}
+            className="mt-3 sm:mt-4 flex-1 min-h-0 -mx-5 px-5 sm:-mx-9 sm:px-9 py-2 flex flex-col overflow-y-auto no-scrollbar"
+          >
+            <div className="relative w-full max-w-[900px] mx-auto px-2 flex-1 flex flex-col">
+            {slidePhase !== 'skeleton' && (
+            <div
+              key={`${displayedSlide}-${contentVersion}`}
+              className={`flex flex-col flex-1 ${contentPhaseClass}`}
+            >
             {displayedSlide === 'hub' && (
               <div className="flex flex-col flex-1 min-h-0 justify-center gap-4 sm:gap-5">
                 <div>
@@ -402,12 +491,12 @@ export default function App() {
                                   : 'hover:shadow-[0_24px_42px_-16px_rgba(33,81,227,0.22)]'
                               }`}
                             >
-                              <div className="relative z-10 text-[17px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
+                              <div className="relative z-10 inline-block rounded-[14px] bg-white/55 backdrop-blur-md border border-white/65 px-3 py-1.5 shadow-[0_8px_20px_-12px_rgba(17,24,39,0.14),inset_0_1px_0_rgba(255,255,255,0.75)] text-[16px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111317]">
                                 <span className="block">{service.titleTop}</span>
                                 <span className="block">{service.titleBottom}</span>
                               </div>
 
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-0.5">
+                              <div className="pointer-events-none absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]">
                                 {service.id === '3d-object' ? (
                                   <Object3DArtwork />
                                 ) : service.id === 'video' ? (
@@ -476,31 +565,24 @@ export default function App() {
                 onStartNewBrief={handleStartNewBrief}
               />
             )}
-          </div>
+            </div>
+            )}
 
-          {/* Quiet slide indicator dots tucked inside card bottom so all four outer margins stay equal */}
-          <div
-            className="anim-fade-up mt-3 sm:mt-4 shrink-0 flex items-center justify-center gap-2"
-            style={{ animationDelay: '300ms' }}
-            role="tablist"
-            aria-label="Workspace slides"
-          >
-            {SLIDE_ORDER.map((slide) => {
-              const active = activeSlide === slide;
-              return (
-                <button
-                  key={slide}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-label={`Go to ${slide} view`}
-                  onClick={() => navigateToSlide(slide)}
-                  className={`h-1.5 rounded-full transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
-                    active ? 'w-6 bg-[#4b5563]' : 'w-1.5 bg-[#c8ccd3] hover:bg-[#9aa0aa]'
-                  }`}
-                />
-              );
-            })}
+            {transitionRun?.withSkeleton && (slidePhase === 'skeleton' || slidePhase === 'revealing') && (
+              <div
+                key={`skeleton-${transitionRun.id}`}
+                aria-label="Loading view"
+                role="status"
+                className={
+                  slidePhase === 'skeleton'
+                    ? 'flex flex-col flex-1 anim-blur-in'
+                    : 'absolute inset-0 flex flex-col pointer-events-none anim-skeleton-out'
+                }
+              >
+                <PageSkeleton slide={skeletonSlide} />
+              </div>
+            )}
+            </div>
           </div>
 
           <StudioMenuDrawer
@@ -510,10 +592,11 @@ export default function App() {
             onNavigate={navigateToSlide}
             briefCount={briefs.length}
             onQuickStart={(service) => {
-              navigateToSlide('hub', 'prev');
+              if (activeSlide !== 'hub') navigateToSlide('hub');
               handleSelectServiceCard(service);
             }}
-            onOpenContact={() => setContactOpen(true)}
+            onNewChat={handleStartNewBrief}
+            onOpenContact={handleOpenContact}
           />
         </section>
       </main>
@@ -521,6 +604,7 @@ export default function App() {
       {/* Contact Dialog */}
       <StudioContactModal
         open={contactOpen}
+        origin={contactOrigin}
         onClose={() => setContactOpen(false)}
       />
     </div>

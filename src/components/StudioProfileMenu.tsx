@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Inbox, Mail } from 'lucide-react';
 import { StudioAvatar } from './StudioArtwork';
 
@@ -8,7 +8,7 @@ interface StudioProfileMenuProps {
   briefCount: number;
   onNewBrief: () => void;
   onViewBriefs: () => void;
-  onOpenContact: () => void;
+  onOpenContact: (origin?: { x: number; y: number }) => void;
 }
 
 export function StudioProfileMenu({
@@ -20,11 +20,30 @@ export function StudioProfileMenu({
   onOpenContact,
 }: StudioProfileMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const wasOpenRef = useRef(false);
+  const [phase, setPhase] = useState<'idle' | 'opening' | 'closing'>('idle');
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      setPhase('opening');
+      return;
+    }
+    if (wasOpenRef.current) {
+      setPhase('closing');
+      const timer = window.setTimeout(() => {
+        setPhase('idle');
+      }, 480);
+      return () => window.clearTimeout(timer);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-profile-trigger="true"]')) return;
+      if (menuRef.current && !menuRef.current.contains(target)) {
         onClose();
       }
     };
@@ -39,18 +58,38 @@ export function StudioProfileMenu({
     };
   }, [open, onClose]);
 
+  const isVisible = open || phase === 'closing';
+
   return (
     <div
       ref={menuRef}
       aria-hidden={!open}
-      className={`absolute right-0 top-[calc(100%+12px)] z-30 w-[264px] origin-top-right rounded-[24px] bg-white p-4 shadow-[0_24px_48px_-16px_rgba(17,24,39,0.18)] border border-[#edf0f5] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`absolute right-0 top-[calc(100%+12px)] z-30 w-[264px] origin-top-right rounded-[24px] bg-white p-4 shadow-[0_24px_48px_-16px_rgba(17,24,39,0.18)] border border-[#edf0f5] overflow-visible ${
         open
-          ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-          : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'
+          ? 'pointer-events-auto anim-profile-open'
+          : isVisible
+          ? 'pointer-events-none anim-profile-close'
+          : 'opacity-0 pointer-events-none -translate-y-4 scale-75'
       }`}
       role="menu"
       aria-label="Account menu"
     >
+      {/* Elastic curved top lip stretching along the dropdown path from the avatar */}
+      <svg
+        viewBox="0 0 120 22"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className={`pointer-events-none absolute -top-[18px] right-3 w-20 h-[19px] origin-bottom ${
+          phase === 'opening'
+            ? 'anim-profile-lip-open'
+            : phase === 'closing'
+            ? 'anim-profile-lip-close'
+            : 'opacity-0 scale-y-0'
+        }`}
+      >
+        <path d="M0 22 C28 18 46 2 84 0 C102 2 110 14 120 22 Z" fill="var(--profile-surface)" />
+      </svg>
+
       <div className="flex items-center gap-3 pb-3.5 border-b border-[#f0f2f6]">
         <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
           <StudioAvatar />
@@ -94,8 +133,10 @@ export function StudioProfileMenu({
         <button
           type="button"
           tabIndex={open ? 0 : -1}
-          onClick={() => {
-            onOpenContact();
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+            onOpenContact(origin);
             onClose();
           }}
           className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[#1b1f27] hover:bg-[#f4f7fc] hover:text-[#1e4de0] transition-colors cursor-pointer"

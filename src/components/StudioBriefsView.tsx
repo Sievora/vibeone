@@ -41,7 +41,7 @@ export function StudioBriefsView({
       : briefs.filter((brief) => brief.status === statusFilter);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 justify-center">
+    <div className="flex flex-col w-full py-1 pb-6 lg:my-auto">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 shrink-0">
         <div>
           <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-[#111317]">
@@ -73,7 +73,7 @@ export function StudioBriefsView({
         </div>
       </div>
 
-      <div key={statusFilter} className="mt-4 sm:mt-5 space-y-2.5 overflow-y-auto no-scrollbar max-h-full pr-0.5 py-0.5">
+      <div key={statusFilter} className="mt-4 sm:mt-5 space-y-2.5 pr-0.5 py-0.5">
         {visibleBriefs.length === 0 ? (
           <div className="anim-pop-in rounded-[26px] bg-white/80 border border-[#edf0f5] py-12 px-6 text-center">
             <p className="text-[15px] font-semibold text-[#111317]">
@@ -184,17 +184,16 @@ export function StudioBriefsView({
                   <div className="overflow-hidden">
                     <div className="px-5 pb-4 pt-2 border-t border-[#f3f5f8] text-[13px] leading-[1.55] text-[#4b515e]">
                       <p>{brief.message}</p>
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#7c8391] tabular-nums">
-                        <span>Estimated turnaround: {brief.turnaround}</span>
-                        {brief.attachments.length > 0 && (
-                          <span className="inline-flex items-center gap-1.5 text-[#4a505c]">
+                      {brief.attachments.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-[#4a505c]">
+                          <span className="inline-flex items-center gap-1.5">
                             <Paperclip className="w-3.5 h-3.5" />
                             <span>
                               {brief.attachments.map((att) => att.name).join(', ')}
                             </span>
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

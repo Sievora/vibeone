@@ -32,7 +32,7 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
       : STUDIO_TEMPLATES.filter((item) => item.category === filter);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 justify-center">
+    <div className="flex flex-col w-full py-1 pb-6 lg:my-auto">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 shrink-0">
         <div>
           <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-[#111317] text-balance">
@@ -44,7 +44,7 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
         </div>
 
         <div
-          className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#f1f4f9] self-start sm:self-auto"
+          className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#f1f4f9] self-start sm:self-auto overflow-x-auto no-scrollbar max-w-full"
           role="tablist"
           aria-label="Filter work by discipline"
         >
@@ -94,7 +94,7 @@ export function StudioTemplatesView({ onSelectTemplate }: StudioTemplatesViewPro
                   <div
                     className={`relative h-[clamp(76px,12dvh,102px)] rounded-[16px] overflow-hidden ${template.accentGradient}`}
                   >
-                    <div className="absolute inset-x-0 bottom-0 h-[92%] opacity-95 group-hover:scale-[1.04] transition-transform duration-300">
+                    <div className="absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]">
                       {template.category === '3d-object' ? (
                         <Object3DArtwork />
                       ) : template.category === 'video' ? (

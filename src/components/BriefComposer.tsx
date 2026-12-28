@@ -9,6 +9,7 @@ import {
   Square,
   FileText,
   AudioLines,
+  Plus,
 } from 'lucide-react';
 import { BriefAttachment, ServiceOption } from '../data/studioData';
 
@@ -45,6 +46,11 @@ export function BriefComposer({
 }: BriefComposerProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const gooMenuRef = useRef<HTMLDivElement>(null);
+  const gooFilterId = `goo-attach-${React.useId().replace(/:/g, '')}`;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPhase, setMenuPhase] = useState<'idle' | 'opening' | 'closing'>('idle');
+  const [hoveredAction, setHoveredAction] = useState<'image' | 'file' | 'voice' | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [removingIds, setRemovingIds] = useState<string[]>([]);
@@ -74,6 +80,36 @@ export function BriefComposer({
     }, 1000);
     return () => window.clearInterval(timer);
   }, [isRecording]);
+
+  const setGooMenuOpen = (next: boolean) => {
+    setMenuOpen(next);
+    setMenuPhase(next ? 'opening' : 'closing');
+  };
+
+  useEffect(() => {
+    if (!menuOpen) {
+      setHoveredAction(null);
+      return;
+    }
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (gooMenuRef.current && !gooMenuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+        setMenuPhase('closing');
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        setMenuPhase('closing');
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
 
   const canSubmit = (value.trim().length > 0 || attachments.length > 0) && !isSubmitting;
 
@@ -173,8 +209,6 @@ export function BriefComposer({
         >
           <span className="truncate font-medium text-[#2d62f0]">
             {selectedService.fullTitle}
-            <span className="mx-1.5 text-[#b5bbc6]" aria-hidden="true">·</span>
-            <span className="font-normal text-[#6f7683]">{selectedService.turnaround}</span>
           </span>
           <button
             type="button"
@@ -269,84 +303,287 @@ export function BriefComposer({
 
       {/* Action toolbar row */}
       <div className="mt-2.5 sm:mt-3 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-1 sm:gap-2">
-          <div className="relative group/hint">
-            <button
-              type="button"
-              onClick={() => imageInputRef.current?.click()}
-              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#1d2129] hover:bg-[#f2f5fa] hover:text-[#2d62f0] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
-              aria-label="Upload reference image"
-            >
-              <ImageIcon className="w-[21px] h-[21px]" strokeWidth={1.7} />
-            </button>
+        <div className="flex items-center gap-2.5">
+          {/* Gooey SVG filter (keeps metaball liquid blur strictly on the back shape layer) */}
+          <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
+            <defs>
+              <filter
+                id={gooFilterId}
+                x="-30%"
+                y="-30%"
+                width="160%"
+                height="160%"
+                colorInterpolationFilters="sRGB"
+              >
+                <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blur" />
+                <feColorMatrix
+                  in="blur"
+                  mode="matrix"
+                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11"
+                  result="goo"
+                />
+                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+              </filter>
+            </defs>
+          </svg>
+
+          <div
+            ref={gooMenuRef}
+            className="relative w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] [--goo-x:36px] [--goo-y:40px] [--goo-top:64px] sm:[--goo-x:50px] sm:[--goo-y:42px] sm:[--goo-top:68px]"
+          >
+            {/* Back metaball layer (receives gooey filter so circles stretch & merge like liquid) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-[calc(100%+8px)] left-0 z-20 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
+              className="pointer-events-none absolute -left-[84px] -top-[100px] w-[212px] h-[168px]"
+              style={{ filter: `url(#${gooFilterId})` }}
             >
-              Upload reference image
+              {/* Action blob 1: Reference image (left) */}
+              <span
+                className="absolute left-[84px] top-[100px] w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#c8cdd7] will-change-transform"
+                style={{
+                  transform: menuOpen
+                    ? `translate3d(calc(var(--goo-x) * -1), calc(var(--goo-y) * -1), 0) scale(${hoveredAction === 'image' ? 1.12 : 0.95})`
+                    : 'translate3d(0, 0, 0) scale(0.8)',
+                  transition: menuOpen
+                    ? hoveredAction === 'image'
+                      ? 'transform 200ms cubic-bezier(0.34, 1.48, 0.52, 1)'
+                      : 'transform 460ms cubic-bezier(0.34, 1.48, 0.52, 1) 20ms'
+                    : 'transform 260ms cubic-bezier(0.55, 0, 0.75, 0) 40ms',
+                }}
+              />
+              {/* Action blob 2: Attach project file (middle, slightly higher) */}
+              <span
+                className="absolute left-[84px] top-[100px] w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#c8cdd7] will-change-transform"
+                style={{
+                  transform: menuOpen
+                    ? `translate3d(0, calc(var(--goo-top) * -1), 0) scale(${hoveredAction === 'file' ? 1.14 : 0.98})`
+                    : 'translate3d(0, 0, 0) scale(0.8)',
+                  transition: menuOpen
+                    ? hoveredAction === 'file'
+                      ? 'transform 200ms cubic-bezier(0.34, 1.48, 0.52, 1)'
+                      : 'transform 520ms cubic-bezier(0.34, 1.48, 0.52, 1) 0ms'
+                    : 'transform 240ms cubic-bezier(0.55, 0, 0.75, 0) 0ms',
+                }}
+              />
+              {/* Action blob 3: Record voice brief (right) */}
+              <span
+                className={`absolute left-[84px] top-[100px] w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full will-change-transform ${
+                  isRecording ? 'bg-[#d62f4b]' : 'bg-[#c8cdd7]'
+                }`}
+                style={{
+                  transform: menuOpen
+                    ? `translate3d(var(--goo-x), calc(var(--goo-y) * -1), 0) scale(${hoveredAction === 'voice' ? 1.12 : 0.95})`
+                    : 'translate3d(0, 0, 0) scale(0.8)',
+                  transition: menuOpen
+                    ? hoveredAction === 'voice'
+                      ? 'transform 200ms cubic-bezier(0.34, 1.48, 0.52, 1), background-color 200ms ease'
+                      : 'transform 490ms cubic-bezier(0.34, 1.48, 0.52, 1) 50ms, background-color 200ms ease'
+                    : 'transform 260ms cubic-bezier(0.55, 0, 0.75, 0) 20ms, background-color 200ms ease',
+                }}
+              />
+              {/* Anchor + / × blob with elastic stretch on open & bounce-absorb on close */}
+              <span
+                className={`absolute left-[84px] top-[100px] w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#c8cdd7] will-change-transform ${
+                  menuPhase === 'opening'
+                    ? 'anim-goo-open'
+                    : menuPhase === 'closing'
+                    ? 'anim-goo-close'
+                    : ''
+                }`}
+              />
+            </div>
+
+            {/* Front razor-sharp interactive button layer (unfiltered) */}
+            <div className="relative w-full h-full">
+              {/* Action 1: Upload reference image (left) */}
+              <div
+                className={`absolute left-0 top-0 group/hint ${
+                  menuOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                }`}
+                style={{
+                  transform: menuOpen
+                    ? 'translate3d(calc(var(--goo-x) * -1), calc(var(--goo-y) * -1), 0) scale(1)'
+                    : 'translate3d(0, 0, 0) scale(0.4)',
+                  opacity: menuOpen ? 1 : 0,
+                  transition: menuOpen
+                    ? 'transform 460ms cubic-bezier(0.34, 1.48, 0.52, 1) 20ms, opacity 220ms ease 55ms'
+                    : 'transform 260ms cubic-bezier(0.55, 0, 0.75, 0) 40ms, opacity 140ms ease',
+                }}
+              >
+                <button
+                  type="button"
+                  tabIndex={menuOpen ? 0 : -1}
+                  onMouseEnter={() => setHoveredAction('image')}
+                  onMouseLeave={() => setHoveredAction(null)}
+                  onFocus={() => setHoveredAction('image')}
+                  onBlur={() => setHoveredAction(null)}
+                  onClick={() => {
+                    imageInputRef.current?.click();
+                    setGooMenuOpen(false);
+                  }}
+                  className="group/btn w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full inline-flex items-center justify-center text-[#111317] hover:text-[#2151e3] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff]"
+                  aria-label="Upload reference image"
+                >
+                  <ImageIcon
+                    className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] transition-transform duration-200 ease-[cubic-bezier(0.34,1.48,0.52,1)] group-hover/btn:scale-[1.18] group-focus-visible/btn:scale-[1.18]"
+                    strokeWidth={1.85}
+                  />
+                </button>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-[calc(100%+8px)] sm:top-auto sm:translate-y-0 sm:bottom-[calc(100%+10px)] sm:left-0 z-30 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 group-hover/hint:opacity-100 group-focus-within/hint:opacity-100 transition-opacity duration-150"
+                >
+                  Upload reference image
+                </div>
+              </div>
+
+              {/* Action 2: Attach project file (middle, slightly higher) */}
+              <div
+                className={`absolute left-0 top-0 group/hint ${
+                  menuOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                }`}
+                style={{
+                  transform: menuOpen
+                    ? 'translate3d(0, calc(var(--goo-top) * -1), 0) scale(1)'
+                    : 'translate3d(0, 0, 0) scale(0.4)',
+                  opacity: menuOpen ? 1 : 0,
+                  transition: menuOpen
+                    ? 'transform 520ms cubic-bezier(0.34, 1.48, 0.52, 1) 0ms, opacity 220ms ease 40ms'
+                    : 'transform 240ms cubic-bezier(0.55, 0, 0.75, 0) 0ms, opacity 140ms ease',
+                }}
+              >
+                <button
+                  type="button"
+                  tabIndex={menuOpen ? 0 : -1}
+                  onMouseEnter={() => setHoveredAction('file')}
+                  onMouseLeave={() => setHoveredAction(null)}
+                  onFocus={() => setHoveredAction('file')}
+                  onBlur={() => setHoveredAction(null)}
+                  onClick={() => {
+                    fileInputRef.current?.click();
+                    setGooMenuOpen(false);
+                  }}
+                  className="group/btn w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full inline-flex items-center justify-center text-[#111317] hover:text-[#2151e3] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff]"
+                  aria-label="Attach project file"
+                >
+                  <Paperclip
+                    className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] transition-transform duration-200 ease-[cubic-bezier(0.34,1.48,0.52,1)] group-hover/btn:scale-[1.18] group-focus-visible/btn:scale-[1.18]"
+                    strokeWidth={1.85}
+                  />
+                </button>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-30 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
+                >
+                  Attach project file
+                </div>
+              </div>
+
+              {/* Action 3: Record voice brief (right) */}
+              <div
+                className={`absolute left-0 top-0 group/hint ${
+                  menuOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                }`}
+                style={{
+                  transform: menuOpen
+                    ? 'translate3d(var(--goo-x), calc(var(--goo-y) * -1), 0) scale(1)'
+                    : 'translate3d(0, 0, 0) scale(0.4)',
+                  opacity: menuOpen ? 1 : 0,
+                  transition: menuOpen
+                    ? 'transform 490ms cubic-bezier(0.34, 1.48, 0.52, 1) 50ms, opacity 220ms ease 85ms'
+                    : 'transform 260ms cubic-bezier(0.55, 0, 0.75, 0) 20ms, opacity 140ms ease',
+                }}
+              >
+                <button
+                  type="button"
+                  tabIndex={menuOpen ? 0 : -1}
+                  onMouseEnter={() => setHoveredAction('voice')}
+                  onMouseLeave={() => setHoveredAction(null)}
+                  onFocus={() => setHoveredAction('voice')}
+                  onBlur={() => setHoveredAction(null)}
+                  onClick={handleMicToggle}
+                  className={`group/btn w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff] ${
+                    isRecording
+                      ? 'text-white'
+                      : 'text-[#111317] hover:text-[#2151e3]'
+                  }`}
+                  aria-label={isRecording ? 'Stop recording voice brief' : 'Record voice brief'}
+                >
+                  {isRecording ? (
+                    <Square className="w-3.5 h-3.5 fill-current transition-transform duration-200 ease-[cubic-bezier(0.34,1.48,0.52,1)] group-hover/btn:scale-[1.18] group-focus-visible/btn:scale-[1.18]" />
+                  ) : (
+                    <Mic
+                      className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] transition-transform duration-200 ease-[cubic-bezier(0.34,1.48,0.52,1)] group-hover/btn:scale-[1.18] group-focus-visible/btn:scale-[1.18]"
+                      strokeWidth={1.85}
+                    />
+                  )}
+                </button>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-30 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
+                >
+                  {isRecording ? `Stop (0:${String(recordSeconds).padStart(2, '0')})` : 'Record voice brief'}
+                </div>
+              </div>
+
+              {/* Primary + toggle button */}
+              <div className="relative z-10 w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] group/hint">
+                <button
+                  type="button"
+                  onClick={() => setGooMenuOpen(!menuOpen)}
+                  aria-expanded={menuOpen}
+                  aria-label={menuOpen ? 'Close attachment options' : 'Add attachment'}
+                  className="w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full inline-flex items-center justify-center text-[#111317] hover:text-[#2151e3] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff]"
+                >
+                  <Plus
+                    className={`w-[20px] h-[20px] sm:w-[21px] sm:h-[21px] ${
+                      menuPhase === 'opening'
+                        ? 'anim-goo-icon-open'
+                        : menuPhase === 'closing'
+                        ? 'anim-goo-icon-close'
+                        : ''
+                    }`}
+                    strokeWidth={2}
+                  />
+                </button>
+                {!menuOpen && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-[calc(100%+10px)] left-0 z-20 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
+                  >
+                    Add attachment
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="relative group/hint">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#1d2129] hover:bg-[#f2f5fa] hover:text-[#2d62f0] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff]"
-              aria-label="Attach project file"
-            >
-              <Paperclip className="w-[20px] h-[20px]" strokeWidth={1.7} />
-            </button>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-20 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
-            >
-              Attach project file
-            </div>
-          </div>
-
-          <div className="relative group/hint">
+          {/* Live recording badge so users can stop recording anytime even when collapsed */}
+          {isRecording && !menuOpen && (
             <button
               type="button"
               onClick={handleMicToggle}
-              className={`h-10 rounded-full inline-flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#43a1ff] ${
-                isRecording
-                  ? 'px-3.5 bg-[#ffeef0] text-[#d62f4b] hover:bg-[#ffe1e5]'
-                  : 'w-10 text-[#1d2129] hover:bg-[#f2f5fa] hover:text-[#2d62f0]'
-              }`}
-              aria-label={isRecording ? 'Stop recording voice brief' : 'Record voice brief'}
+              aria-label="Stop recording voice brief"
+              className="h-9 px-3 rounded-full bg-[#ffeef0] text-[#d62f4b] hover:bg-[#ffe1e5] inline-flex items-center gap-1.5 text-[12px] font-semibold tabular-nums whitespace-nowrap anim-pop-in cursor-pointer transition-colors"
             >
-              {isRecording ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  <span className="text-[12px] font-semibold tabular-nums whitespace-nowrap">
-                    0:{String(recordSeconds).padStart(2, '0')}
-                  </span>
-                </>
-              ) : (
-                <Mic className="w-[21px] h-[21px]" strokeWidth={1.7} />
-              )}
+              <Square className="w-3 h-3 fill-current" />
+              <span>0:{String(recordSeconds).padStart(2, '0')}</span>
             </button>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-20 rounded-xl bg-[#111317] px-2.5 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(17,24,39,0.28)] opacity-0 translate-y-1 group-hover/hint:opacity-100 group-hover/hint:translate-y-0 group-focus-within/hint:opacity-100 group-focus-within/hint:translate-y-0 transition-all duration-150"
-            >
-              {isRecording ? 'Stop recording voice brief' : 'Record voice brief'}
-            </div>
-          </div>
+          )}
         </div>
 
         <div className="relative group/hint">
           <button
             type="submit"
             aria-label="Send project brief"
-            className={`w-[50px] h-[50px] rounded-full inline-flex items-center justify-center text-white transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff] ${
+            className={`w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full inline-flex items-center justify-center text-white transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#43a1ff] ${
               canSubmit
                 ? 'bg-gradient-to-b from-[#69baff] to-[#3f9eff] hover:from-[#53aeff] hover:to-[#298eff] hover:-translate-y-0.5 active:translate-y-0 send-button-shadow'
                 : 'bg-gradient-to-b from-[#89c8ff] to-[#6fb8ff] opacity-90 hover:opacity-100 send-button-shadow'
             }`}
           >
             <ArrowUp
-              className={`w-[22px] h-[22px] transition-transform duration-200 ${
+              className={`w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] transition-transform duration-200 ${
                 isSubmitting ? '-translate-y-1 opacity-60' : ''
               }`}
               strokeWidth={2}

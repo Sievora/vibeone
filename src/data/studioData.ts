@@ -9,7 +9,6 @@ export interface ServiceOption {
   fullTitle: string;
   promptPlaceholder: string;
   suggestedBrief: string;
-  turnaround: string;
   deliverableSummary: string;
   cardClass: string;
 }
@@ -43,7 +42,6 @@ export interface StudioBrief {
   attachments: BriefAttachment[];
   status: 'In Review' | 'In Production' | 'Delivered';
   createdAt: string;
-  turnaround: string;
 }
 
 export const SERVICE_OPTIONS: ServiceOption[] = [
@@ -55,7 +53,6 @@ export const SERVICE_OPTIONS: ServiceOption[] = [
     promptPlaceholder: 'Describe the 3D object, material, and lighting mood...',
     suggestedBrief:
       'Design a tactile matte-ceramic speaker with brushed aluminum dials, soft skylight studio shadows, and a transparent PNG turntable set.',
-    turnaround: '2–3 days',
     deliverableSummary: 'GLB, USDZ & 4K stills',
     cardClass: 'card-3d-object',
   },
@@ -67,7 +64,6 @@ export const SERVICE_OPTIONS: ServiceOption[] = [
     promptPlaceholder: 'Share the story beat, duration, and pacing for your film...',
     suggestedBrief:
       'Produce a 15-second product launch teaser in 9:16 and 16:9 with fluid camera sweeps, crisp sound design, and bold title cards.',
-    turnaround: '3–5 days',
     deliverableSummary: '4K ProRes & social cuts',
     cardClass: 'card-video',
   },
@@ -79,7 +75,6 @@ export const SERVICE_OPTIONS: ServiceOption[] = [
     promptPlaceholder: 'Describe the scene, subject styling, and color palette...',
     suggestedBrief:
       'Art-direct a serene sunlit skincare campaign shot against warm limestone arches with soft natural shadow play and editorial grain.',
-    turnaround: '24–48 hrs',
     deliverableSummary: 'High-res layered PSD & JPG',
     cardClass: 'card-image',
   },
@@ -179,7 +174,6 @@ export const INITIAL_BRIEFS: StudioBrief[] = [
     ],
     status: 'In Production',
     createdAt: 'Today, 09:20',
-    turnaround: '2 days',
   },
   {
     id: 'brief-102',
@@ -193,7 +187,6 @@ export const INITIAL_BRIEFS: StudioBrief[] = [
     ],
     status: 'In Review',
     createdAt: 'Yesterday, 16:45',
-    turnaround: '3 days',
   },
   {
     id: 'brief-103',
@@ -205,6 +198,5 @@ export const INITIAL_BRIEFS: StudioBrief[] = [
     attachments: [],
     status: 'Delivered',
     createdAt: 'Dec 19, 14:10',
-    turnaround: '24 hrs',
   },
 ];

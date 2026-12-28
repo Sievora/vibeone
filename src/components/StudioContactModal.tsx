@@ -3,10 +3,11 @@ import { X, Check } from 'lucide-react';
 
 interface StudioContactModalProps {
   open: boolean;
+  origin: { x: number; y: number } | null;
   onClose: () => void;
 }
 
-export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
+export function StudioContactModal({ open, origin, onClose }: StudioContactModalProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [scope, setScope] = useState('Brand Campaign');
@@ -44,7 +45,7 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
         setError('');
         setInvalidFields({});
         setIsShaking(false);
-      }, 210);
+      }, 490);
       return () => window.clearTimeout(timer);
     }
   }, [open, shouldRender]);
@@ -93,6 +94,15 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
     onClose();
   };
 
+  const dx =
+    origin && typeof window !== 'undefined'
+      ? Math.round(origin.x - window.innerWidth / 2)
+      : 0;
+  const dy =
+    origin && typeof window !== 'undefined'
+      ? Math.round(origin.y - window.innerHeight / 2)
+      : 32;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -107,8 +117,12 @@ export function StudioContactModal({ open, onClose }: StudioContactModalProps) {
         onClick={resetAndClose}
       />
       <div
+        style={{
+          ['--contact-dx' as string]: `${dx}px`,
+          ['--contact-dy' as string]: `${dy}px`,
+        }}
         className={`relative z-10 w-full max-w-[460px] rounded-[34px] bg-white p-7 sm:p-8 shadow-[0_32px_70px_-24px_rgba(17,24,39,0.28)] ${
-          isExiting ? 'anim-modal-out' : 'anim-modal-in'
+          isExiting ? 'anim-contact-out' : 'anim-contact-in'
         }`}
       >
         <div className="flex items-start justify-between gap-4">

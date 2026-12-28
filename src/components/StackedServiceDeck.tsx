@@ -153,18 +153,13 @@ export function StackedServiceDeck({
                 }`}
               >
                 <div className="relative z-10 flex items-start justify-between gap-3">
-                  <div className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] leading-[1.18] text-[#111317]">
+                  <div className="inline-block rounded-[14px] bg-white/55 backdrop-blur-md border border-white/65 px-3 py-1.5 shadow-[0_8px_20px_-12px_rgba(17,24,39,0.14),inset_0_1px_0_rgba(255,255,255,0.75)] text-[15px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-[1.18] text-[#111317]">
                     <span className="inline sm:block">{service.titleTop} </span>
                     <span className="inline sm:block">{service.titleBottom}</span>
                   </div>
-                  {isFront && (
-                    <span className="rounded-[10px] bg-white/25 backdrop-blur-md border border-white/50 px-2.5 py-1 text-[11px] font-medium text-[#1b2230]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_4px_12px_-6px_rgba(17,24,39,0.16)] whitespace-nowrap">
-                      {service.turnaround}
-                    </span>
-                  )}
                 </div>
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] transition-transform duration-300 ease-out group-hover:scale-[1.04]">
+                <div className="pointer-events-none absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]">
                   {service.id === '3d-object' ? (
                     <Object3DArtwork />
                   ) : service.id === 'video' ? (
